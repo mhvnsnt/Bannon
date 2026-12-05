@@ -1,0 +1,933 @@
+// harness.cjs — node tests for the BANNON_CUSTOMIZE brick (logic + data
+// wiring, with stubbed THREE/document/fetch). The browser proof
+// (proof/proof.html + proof/shoot.cjs) covers the real GLB paths (part
+// swap, texture compositing, face paint) that need a real renderer.
+//
+// Run: node tools/customize/harness.cjs
+// Exit 0 = all checks pass.
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const WORKDIR = path.resolve(__dirname, '..', '..');
+
+// ---- load the brick's <script> ----
+const html = fs.readFileSync(path.join(WORKDIR, 'BANNON_CUSTOMIZE.html'), 'utf8');
+const m = html.match(/<script>([\s\S]*)<\/script>/);
+if (!m) { console.error('no <script> in BANNON_CUSTOMIZE.html'); process.exit(2); }
+const script = m[1];
+
+// ---- fetch stub: serve the REAL data files ----
+const FILE_MAP = {
+  'assets/creation/wwe2k26-customize-slots.json': path.join(WORKDIR, 'wwe2k26-customize-slots.json'),
+  'assets/creation/wwe2k26-part-donors.json': path.join(WORKDIR, 'wwe2k26-part-donors.json'),
+  'assets/creation/face-paint/registry.json': path.join(WORKDIR, 'face-paint-registry.json'),
+  'assets/creation/wwe2k26-caw-parts.named.json':
+    path.join(process.env.HOME, 'workspace/bannon-sdb-namepass/wwe2k26-caw-parts.named.json'),
+  'assets/creation/wwe2k26-caw-parts.json':
+    path.join(process.env.HOME, 'workspace/bannon-decrypted-wiring/repo/assets/creation/wwe2k26-caw-parts.json'),
+};
+function fakeFetch(url) {
+  const file = FILE_MAP[url];
+  if (!file || !fs.existsSync(file)) return Promise.resolve({ ok: false });
+  return Promise.resolve({
+    ok: true,
+    json: () => Promise.resolve(JSON.parse(fs.readFileSync(file, 'utf8'))),
+  });
+}
+
+// ---- Image stub: always fails (tests the image-load-failed paths) ----
+class FakeImage {
+  constructor() { this._src = ''; }
+  set src(v) {
+    this._src = v;
+    setTimeout(() => { if (this.onerror) this.onerror(new Error('stub')); }, 0);
+  }
+  get src() { return this._src; }
+}
+
+// ---- localStorage stub ----
+const store = new Map();
+const fakeLocalStorage = {
+  getItem: (k) => (store.has(k) ? store.get(k) : null),
+  setItem: (k, v) => { store.set(k, String(v)); },
+  removeItem: (k) => { store.delete(k); },
+};
+
+// ---- fake fighter meshes (for color/state tests) ----
+function fakeMaterial(hex) {
+  const mat = {
+    color: {
+      hex,
+      setHex(h) { this.hex = h; },
+      getHex() { return this.hex; },
+    },
+    clone() { return fakeMaterial(this.color.hex); },
+  };
+  return mat;
+}
+function fakeMesh(name, hex = 0xffffff) {
+  return { name, isMesh: true, visible: true, userData: {}, material: fakeMaterial(hex),
+    updateWorldMatrix() {}, worldToLocal(v) { return v; } };
+}
+function fakeScale() {
+  return {
+    _s: 1, x: 1, y: 1, z: 1,
+    multiplyScalar(r) { this._s *= r; this.x *= r; this.y *= r; this.z *= r; },
+    set(x, y, z) { this.x = x; this.y = y; this.z = z; },
+    copy(v) { this.x = v.x; this.y = v.y; this.z = v.z; },
+    clone() { return { x: this.x, y: this.y, z: this.z }; },
+  };
+}
+function fakeFighter(meshNames) {
+  const meshes = meshNames.map((n) => fakeMesh(n));
+  return {
+    name: 'Test Fighter',
+    model: {
+      traverse(cb) { meshes.forEach(cb); },
+      _meshes: meshes,
+      scale: fakeScale(),
+      userData: {},
+    },
+    modelUrl: 'fake://fighter.glb',
+  };
+}
+// Fighter with bones (for weight tests) + a morph-capable head mesh.
+function fakeBone(name) {
+  return { name, isBone: true, userData: {}, scale: fakeScale() };
+}
+function fakeFighterFull(meshNames, boneNames, morphDict) {
+  const f = fakeFighter(meshNames);
+  const bones = (boneNames || []).map(fakeBone);
+  const all = f.model._meshes.concat(bones);
+  f.model.traverse = (cb) => { all.forEach(cb); };
+  f.model._bones = bones;
+  if (morphDict) {
+    const head = f.model._meshes.find((m) => m.name === 'M_Head');
+    if (head) {
+      head.morphTargetDictionary = morphDict;
+      head.morphTargetInfluences = Object.keys(morphDict).map(() => 0);
+    }
+    f.model.userData.morphMap = {};
+    Object.keys(morphDict).forEach((k) => { f.model.userData.morphMap[k] = true; });
+    f.model.userData.morphNames = Object.keys(morphDict);
+  }
+  return f;
+}
+
+// ---- PS-2 stubs: synthetic skinned meshes for setPart fit checks ----
+// Position attribute stub (getX/getY/getZ/setXYZ/count), enough for the
+// brick's Box3/_fitTo/_pushOutOfBody math.
+function fakePosAttr(pts) {
+  const arr = pts.slice();
+  return {
+    count: arr.length / 3, needsUpdate: false,
+    getX(i) { return arr[i * 3]; },
+    getY(i) { return arr[i * 3 + 1]; },
+    getZ(i) { return arr[i * 3 + 2]; },
+    setXYZ(i, x, y, z) { arr[i * 3] = x; arr[i * 3 + 1] = y; arr[i * 3 + 2] = z; },
+    _arr: arr,
+  };
+}
+// Box corners around a centre (for head/body reference meshes).
+function boxPts(cx, cy, cz, sx, sy, sz) {
+  const out = [];
+  for (const dx of [-1, 1]) for (const dy of [-1, 1]) for (const dz of [-1, 1])
+    out.push(cx + dx * sx / 2, cy + dy * sy / 2, cz + dz * sz / 2);
+  return out;
+}
+function fakeSkinnedMesh(name, pts, boneNames, skinValues) {
+  const geo = {
+    attributes: {
+      position: fakePosAttr(pts),
+      skinIndex: { array: new Uint8Array(skinValues), count: skinValues.length / 4, needsUpdate: false },
+    },
+    setAttribute(n, a) { this.attributes[n] = a; },
+    computeBoundingSphere() {},
+  };
+  return { name, isMesh: true, isSkinnedMesh: true, visible: true,
+    geometry: geo, skeleton: { bones: boneNames.map((n) => ({ name: n })) },
+    bindMatrix: { copy() {} }, bindMatrixInverse: { copy() {} },
+    castShadow: false, receiveShadow: false };
+}
+// The last donor mesh served by the stub GLTFLoader (for inspection).
+let ps2Served = null;
+// Synthetic donor scenes for the PS-2 fit/Uint16 checks. Donor head
+// centre y=1.765, donor body centre y=0.845.
+function ps2DonorScene(url) {
+  const donorBones = ['J_Head', 'Hair_b11', 'J_Hips'];
+  const head = fakeSkinnedMesh('M_Head', boxPts(0, 1.765, 0.02, 0.28, 0.39, 0.24),
+    donorBones, [0, 0, 0, 0]);
+  const body = fakeSkinnedMesh('M_Body', boxPts(0, 0.845, 0.02, 1.72, 1.69, 0.37),
+    donorBones, [2, 2, 2, 2]);
+  let part = null;
+  if (url.indexOf('donor-mask') >= 0) {
+    part = fakeSkinnedMesh('M_Mask', [0, 1.75, 0.10, -0.08, 1.85, 0.05, 0.08, 1.85, 0.05, 0, 1.95, 0.0],
+      donorBones, [0, 0, 0, 0]);
+  } else if (url.indexOf('donor-tights') >= 0) {
+    part = fakeSkinnedMesh('M_Tights', [-0.1, 0.9, 0.1, 0.1, 0.9, 0.1, -0.1, 1.1, 0.05, 0.1, 1.1, 0.05],
+      donorBones, [2, 2, 2, 2]);
+  } else if (url.indexOf('donor-hair-u16') >= 0) {
+    // Hair weighted to donor bone 1 (Hair_b11) — the target carries
+    // Hair_b11 at index 276, so the remap must upgrade to Uint16.
+    part = fakeSkinnedMesh('M_Hair', [0, 1.8, 0.0, 0, 1.9, 0.0],
+      donorBones, [1, 0, 0, 0, 1, 1, 0, 0]);
+  } else if (url.indexOf('donor-lash') >= 0) {
+    // Small head part (lash-like): ~0.1m across vs the 0.4m head —
+    // ratio < 0.4, so _fitTo must SKIP the push-out (which would
+    // otherwise shove it centimetres outward, 2x its own size).
+    part = fakeSkinnedMesh('M_transB_eyelash',
+      [-0.05, 1.83, 0.13, 0.05, 1.83, 0.13, -0.04, 1.84, 0.14, 0.04, 1.84, 0.14],
+      donorBones, [0, 0, 0, 0]);
+  } else return null;
+  ps2Served = part;
+  const meshes = [head, body, part];
+  return { scene: { traverse(fn) { meshes.forEach(fn); } } };
+}
+// Target fighter with head/body reference meshes (head centre y=1.80,
+// body centre y=0.90 — deliberately offset from the donor's, so the fit
+// visibly moves the part) and a skeleton with the named bones.
+function ps2TargetFighter(boneNames) {
+  const head = fakeSkinnedMesh('M_Head', boxPts(0, 1.80, 0.02, 0.30, 0.40, 0.25),
+    boneNames, [0, 0, 0, 0]);
+  const body = fakeSkinnedMesh('M_Body', boxPts(0, 0.90, 0.02, 1.80, 1.70, 0.40),
+    boneNames, [0, 0, 0, 0]);
+  const bones = boneNames.map((n) => ({ name: n, isBone: true }));
+  const all = [head, body].concat(bones);
+  const f = {
+    name: 'PS2 Target',
+    model: {
+      traverse(cb) { all.forEach(cb); },
+      _meshes: [head, body],
+      scale: fakeScale(),
+      userData: {},
+      add(o) { o.parent = f.model; f.model._meshes.push(o); all.push(o); },
+      remove(o) { const i = f.model._meshes.indexOf(o); if (i >= 0) f.model._meshes.splice(i, 1); },
+    },
+    modelUrl: 'fake://ps2-target.glb',
+  };
+  return f;
+}
+function meshCentreY(mesh) {
+  const p = mesh.geometry.attributes.position;
+  let s = 0;
+  for (let i = 0; i < p.count; i++) s += p.getY(i);
+  return s / p.count;
+}
+
+// ---- sandbox ----
+const sandbox = {
+  console,
+  setTimeout, clearTimeout, Promise, JSON, WeakMap, WeakSet, Map, Set,
+  fetch: fakeFetch,
+  Image: FakeImage,
+  document: {
+    createElement: () => ({
+      width: 0, height: 0,
+      getContext: () => ({
+        drawImage() {}, save() {}, restore() {}, translate() {}, rotate() {},
+        globalAlpha: 1,
+      }),
+    }),
+  },
+  window: null,
+  THREE: undefined,
+};
+sandbox.window = sandbox;
+sandbox.localStorage = fakeLocalStorage;
+vm.createContext(sandbox);
+vm.runInContext(script, sandbox);
+
+const B = sandbox.window.BANNON_CUSTOMIZE;
+
+let passed = 0, failed = 0;
+const failures = [];
+function check(name, cond, extra) {
+  if (cond) { passed++; console.log('  PASS ' + name); }
+  else {
+    failed++;
+    failures.push(name);
+    console.log('  FAIL ' + name + (extra !== undefined ? ' — ' + JSON.stringify(extra) : ''));
+  }
+}
+
+(async () => {
+  console.log('== brick loads ==');
+  check('brick registered', !!B);
+  check('version set', B && B.version === '1.2.0', B && B.version);
+  check('enabled by default', B && B.enabled === true);
+  check('kill switch blocks setColor', (() => {
+    B.enabled = false;
+    const r = B.setColor(fakeFighter(['M_Tights']), 'M_Tights', 0xff0000);
+    B.enabled = true;
+    return r.ok === false && r.reason === 'disabled';
+  })());
+
+  console.log('== loadData (real files) ==');
+  const status = await B.loadData();
+  check('loadData resolves', !!status);
+  check('catalog source is named', B.catalogSource === 'named', B.catalogSource);
+  check('catalog has 14,440 parts', B.catalog && B.catalog.parts.length === 14440,
+    B.catalog && B.catalog.parts.length);
+  check('slots loaded (54 categories)', B.slots && Object.keys(B.slots.slots).length === 54,
+    B.slots && Object.keys(B.slots.slots).length);
+  check('donors loaded (50 mesh names)', B.donors && Object.keys(B.donors.donors).length === 50,
+    B.donors && Object.keys(B.donors.donors).length);
+  check('paint registry loaded (31 designs)', B.paintDesigns && B.paintDesigns.designs.length === 31,
+    B.paintDesigns && B.paintDesigns.designs.length);
+  check('loadData is cached (same promise)', B.loadData() === B._dataPromise);
+
+  console.log('== catalog queries ==');
+  const cats = B.listCategories();
+  check('listCategories returns 54', cats.length === 54, cats.length);
+  const tights = cats.find((c) => c.cat === 'TIGHTS');
+  check('TIGHTS category: mesh kind, 612 parts',
+    tights && tights.kind === 'mesh' && tights.partCount === 612, tights);
+  const facePaintCat = cats.find((c) => c.cat === 'FACE_PAINT');
+  check('FACE_PAINT category: texture kind, 270 parts',
+    facePaintCat && facePaintCat.kind === 'texture' && facePaintCat.partCount === 270, facePaintCat);
+  const page = B.listParts('HAIR', { limit: 5 });
+  check('listParts HAIR: total 734, page 5', page.total === 734 && page.parts.length === 5, page);
+  check('listParts respects offset', B.listParts('HAIR', { offset: 10, limit: 3 }).parts.length === 3);
+  const found = B.searchParts('Hair 015', 5);
+  check('searchParts finds "Hair 015"', found.length >= 1 && found[0].name === 'Hair 015', found[0]);
+  // NOTE: the SDB display number is NOT the cas_id number — "Hair 015"
+  // is cas_hair_01047. Display names are not unique either (two "Hair 015"
+  // records exist, one verified, one not).
+  const part = B.getPart('cas_hair_01047');
+  check('getPart by cas_id', part && part.name === 'Hair 015', part);
+  check('getPart unknown returns null', B.getPart('cas_nope_99999') === null);
+  const slot = B.slotFor('TIGHTS');
+  check('slotFor TIGHTS lists M_Tights', slot && slot.meshes && slot.meshes.includes('M_Tights'), slot);
+  check('slotFor unknown returns null', B.slotFor('NOPE') === null);
+  const donors = B.donorsFor('M_Tights');
+  check('donorsFor M_Tights non-empty', donors.length > 0, donors.length);
+  check('donorsFor unknown empty', B.donorsFor('M_Nope').length === 0);
+  const verified = B.donorsFor('M_Tights', { verifiedOnly: true });
+  check('donorsFor verifiedOnly filters', verified.length <= donors.length &&
+    verified.every((d) => d.verified_on_web_upgrade));
+  const paints = B.listPaintDesigns();
+  check('listPaintDesigns returns 31', paints.length === 31, paints.length);
+  check('paint design vpw2_02 present', paints.some((p) => p.id === 'vpw2_02'));
+
+  console.log('== colors (stubbed fighter) ==');
+  const f = fakeFighter(['M_Tights', 'M_Body', 'M_Head']);
+  check('meshesOn lists 3', B.meshesOn(f).length === 3, B.meshesOn(f));
+  const col = B.setColor(f, 'M_Tights', 0xff00ff);
+  check('setColor by mesh name ok', col.ok === true && col.meshes[0] === 'M_Tights', col);
+  check('color applied to the mesh',
+    f.model._meshes[0].material.color.getHex() === 0xff00ff);
+  check('other meshes untouched', f.model._meshes[1].material.color.getHex() === 0xffffff);
+  check('setColor by category ok', B.setColor(f, 'TIGHTS', '#00ff00').ok === true);
+  check('setColor bad color rejected', B.setColor(f, 'M_Tights', 'not-a-color').ok === false);
+  check('setColor unknown slot rejected', B.setColor(f, 'M_Nope', 0xff0000).ok === false);
+  check('setColor category with no mesh on model rejected',
+    B.setColor(fakeFighter(['M_Body']), 'TIGHTS', 0xff0000).ok === false);
+  const reset = B.resetColor(f, 'M_Tights');
+  check('resetColor ok', reset.ok === true);
+  check('color restored after reset', f.model._meshes[0].material.color.getHex() === 0xffffff);
+
+  console.log('== hidden swapped-out meshes (proof re-run 2026-11-22) ==');
+  // After a part swap, the fighter's own mesh (hidden) and the donor mesh
+  // (visible) share a name. Ops must hit the VISIBLE mesh only — a logo
+  // landed on the hidden singlet's texture before this fix (ok:true,
+  // nothing visible).
+  const fSwap = fakeFighter(['M_Outfit', 'M_Outfit']);
+  const origOutfit = fSwap.model._meshes[0];
+  const donorOutfit = fSwap.model._meshes[1];
+  origOutfit.visible = false; // swapped out, hidden by setPart
+  check('_findMeshes skips hidden meshes by default',
+    B._findMeshes(fSwap, ['M_Outfit']).length === 1 &&
+    B._findMeshes(fSwap, ['M_Outfit'])[0] === donorOutfit);
+  check('_findMeshes includeHidden returns both',
+    B._findMeshes(fSwap, ['M_Outfit'], true).length === 2);
+  const colSwap = B.setColor(fSwap, 'M_Outfit', 0x112233);
+  check('setColor tints only the visible donor mesh',
+    colSwap.ok === true &&
+    donorOutfit.material.color.getHex() === 0x112233 &&
+    origOutfit.material.color.getHex() === 0xffffff);
+  // Pre-swap tint on the original: tint while visible, hide, reset must
+  // restore the hidden original too (or the tint reappears on removePart).
+  const fSwap2 = fakeFighter(['M_Outfit']);
+  B.setColor(fSwap2, 'M_Outfit', 0x445566);
+  fSwap2.model._meshes[0].visible = false;
+  B.resetColor(fSwap2, 'M_Outfit');
+  check('resetColor restores a hidden pre-swap tint',
+    fSwap2.model._meshes[0].material.color.getHex() === 0xffffff);
+
+  console.log('== state / save / load ==');
+  const f2 = fakeFighter(['M_Tights']);
+  B.setColor(f2, 'M_Tights', 0x123456);
+  const st = B.getCustomization(f2);
+  check('getCustomization is a deep copy',
+    st && st.colors.M_Tights === 0x123456 && st !== f2._customize, st);
+  check('getCustomization is JSON-safe', (() => {
+    try { JSON.parse(JSON.stringify(st)); return true; } catch (e) { return false; }
+  })());
+  check('saveCustomization writes localStorage', B.saveCustomization('LOCOMOTIVE', f2) === true);
+  const loaded = B.loadCustomization('locomotive');
+  check('loadCustomization reads back (case-insensitive key)',
+    loaded && loaded.colors.M_Tights === 0x123456, loaded);
+  check('loadCustomization unknown key null', B.loadCustomization('NOPE') === null);
+
+  console.log('== part-swap failure paths (no THREE) ==');
+  const noLoader = await B.setPart(fakeFighter(['M_Tights']), 'TIGHTS', 'fake://donor.glb');
+  check('setPart without THREE.GLTFLoader -> no-loader', noLoader.reason === 'no-loader', noLoader);
+  const badArgs = await B.setPart(null, 'TIGHTS', 'fake://donor.glb');
+  check('setPart null fighter -> bad-args', badArgs.reason === 'bad-args', badArgs);
+  const notMesh = await B.setPart(fakeFighter(['M_Head']), 'FACE_PAINT', 'fake://donor.glb');
+  check('setPart texture category -> not-a-mesh-category', notMesh.reason === 'not-a-mesh-category', notMesh);
+  check('removePart with no part -> no-such-part',
+    B.removePart(fakeFighter(['M_Tights']), 'TIGHTS').reason === 'no-such-part');
+
+  console.log('== paint / logo failure paths (stubbed Image) ==');
+  const paintFail = await B.setFacePaint(fakeFighter(['M_Head']), 'vpw2_02');
+  check('setFacePaint with failing image -> paint-load-failed',
+    paintFail.reason === 'paint-load-failed', paintFail);
+  const logoFail = await B.addLogo(fakeFighter(['M_Tights']), 'M_Tights', 'fake://logo.png');
+  check('addLogo with failing image -> image-load-failed',
+    logoFail.reason === 'image-load-failed', logoFail);
+  check('getFacePaint null when no paint', B.getFacePaint(fakeFighter(['M_Head'])) === null);
+  check('setPaintOpacity with no paint -> no-paint',
+    B.setPaintOpacity(fakeFighter(['M_Head']), 0.5).reason === 'no-paint');
+  check('clearFacePaint with no paint -> no-paint',
+    B.clearFacePaint(fakeFighter(['M_Head'])).reason === 'no-paint');
+
+  console.log('== attires (no model sources loaded) ==');
+  check('listAttires empty without BANNON_MODEL_SOURCES', B.listAttires('LOCOMOTIVE').length === 0);
+  const fAtt = fakeFighter(['M_Body']);
+  const att = B.setAttire(fAtt, 'LOCOMOTIVE', 'assets/models/x.glb');
+  check('setAttire with direct URL ok, not loaded (no engine)', att.ok === true && att.loaded === false, att);
+  check('setAttire recorded in state',
+    B.getCustomization(fAtt).attire && B.getCustomization(fAtt).attire.glb === 'assets/models/x.glb',
+    B.getCustomization(fAtt));
+
+  console.log('== applyShapeMorphs wrap ==');
+  sandbox.window.applyShapeMorphs = function () { sandbox.window.__origCalled = true; };
+  vm.runInContext(script, sandbox); // re-run: brick is idempotent (returns early)...
+  check('brick re-run is idempotent', sandbox.window.BANNON_CUSTOMIZE === B);
+  // ...so test the wrap on a fresh context instead
+  const sb2 = {
+    console, setTimeout, clearTimeout, Promise, JSON, WeakMap, WeakSet, Map, Set,
+    fetch: fakeFetch, Image: FakeImage,
+    document: sandbox.document,
+    window: null, THREE: undefined,
+  };
+  sb2.window = sb2;
+  sb2.localStorage = fakeLocalStorage;
+  let origCalls = 0;
+  sb2.window.applyShapeMorphs = function () { origCalls++; };
+  vm.createContext(sb2);
+  vm.runInContext(script, sb2);
+  const B2 = sb2.window.BANNON_CUSTOMIZE;
+  check('wrap installed (marker)', sb2.window.applyShapeMorphs.__customize === true);
+  const f3 = fakeFighter(['M_Tights']);
+  sb2.window.applyShapeMorphs(f3);
+  check('wrap calls the original', origCalls === 1, origCalls);
+  check('wrap with no customize state is a no-op (no crash)', true);
+
+  console.log('== name / keys / regions / providers (no engine) ==');
+  const fN = fakeFighter(['M_Body']);
+  check('setName ok', B.setName(fN, '  New Name  ').name === 'New Name' && fN.name === 'New Name');
+  check('getName returns the edit', B.getName(fN) === 'New Name');
+  check('setName rejects empty', B.setName(fN, '   ').reason === 'bad-name');
+  check('setName truncates to 40 chars', B.setName(fN, 'x'.repeat(50)).name.length === 40);
+  check('reset restores the original name', (() => {
+    B.reset(fN);
+    return fN.name === 'Test Fighter' && B.getCustomization(fN).name === null;
+  })(), fN.name);
+  check('listFaceKeys returns 18', B.listFaceKeys().length === 18, B.listFaceKeys().length);
+  check('face key faceJawW maps to Jaw_Width',
+    B.listFaceKeys().find((k) => k.key === 'faceJawW').morph === 'Jaw_Width');
+  check('listBodyKeys returns 22 (18 + 4 proportions)', B.listBodyKeys().length === 22,
+    B.listBodyKeys().length);
+  check('body key muscularity is a 0..1 slider',
+    B.listBodyKeys().find((k) => k.key === 'muscularity').slider01 === true);
+  check('listBodyRegions builtin returns 12, none live',
+    B.listBodyRegions().length === 12 &&
+    B.listBodyRegions().every((r) => r.liveGeometry === false && r.source === 'builtin'));
+  check('setBodyBlend without #268 -> body-morphs-not-loaded',
+    B.setBodyBlend(fN, 'Body_Chyna', 0.5).reason === 'body-morphs-not-loaded');
+  check('registerProvider ok', B.registerProvider('face', { name: 'testprov' }) === true);
+  check('status reports providers', B.status().providers.face === 1, B.status().providers);
+
+  console.log('== v1.1 engine-stub context (THREE + DNA bridge + #268 stub) ==');
+  // Fresh context with a stubbed engine: Box3, DNA_TO_MORPH, a bridge
+  // applyShapeMorphs, __targetHeightFor + fighterFor, BANNON_BODY_MORPHS.
+  const sb3 = {
+    console, setTimeout, clearTimeout, Promise, JSON, WeakMap, WeakSet, Map, Set,
+    Uint8Array, Uint16Array, // the brick's instanceof/new use these (same realm as the stubs)
+    fetch: fakeFetch, Image: FakeImage,
+    document: sandbox.document,
+    window: null,
+    THREE: {
+      Box3: class {
+        setFromObject(o) {
+          if (o.geometry && o.geometry.attributes && o.geometry.attributes.position) {
+            const p = o.geometry.attributes.position;
+            let x0 = Infinity, y0 = Infinity, z0 = Infinity;
+            let x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+            for (let i = 0; i < p.count; i++) {
+              const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+              if (x < x0) x0 = x; if (x > x1) x1 = x;
+              if (y < y0) y0 = y; if (y > y1) y1 = y;
+              if (z < z0) z0 = z; if (z > z1) z1 = z;
+            }
+            this.min = { x: x0, y: y0, z: z0 };
+            this.max = { x: x1, y: y1, z: z1 };
+          } else {
+            // Model height 1.8m at scale 1 (the stub scale tracks _s).
+            this.max = { y: 1.8 * (o.scale ? o.scale._s : 1) };
+            this.min = { y: 0 };
+          }
+          return this;
+        }
+        getSize(t) {
+          t.x = (this.max.x || 0) - (this.min.x || 0);
+          t.y = (this.max.y || 0) - (this.min.y || 0);
+          t.z = (this.max.z || 0) - (this.min.z || 0);
+          return t;
+        }
+        getCenter(t) {
+          t.x = ((this.max.x || 0) + (this.min.x || 0)) / 2;
+          t.y = ((this.max.y || 0) + (this.min.y || 0)) / 2;
+          t.z = ((this.max.z || 0) + (this.min.z || 0)) / 2;
+          return t;
+        }
+      },
+      Vector3: class {
+        constructor(x = 0, y = 0, z = 0) { this.x = x; this.y = y; this.z = z; }
+        clone() { return new this.constructor(this.x, this.y, this.z); }
+        sub(v) { this.x -= v.x; this.y -= v.y; this.z -= v.z; return this; }
+        lengthSq() { return this.x * this.x + this.y * this.y + this.z * this.z; }
+        normalize() {
+          const l = Math.sqrt(this.lengthSq()) || 1;
+          this.x /= l; this.y /= l; this.z /= l; return this;
+        }
+        distanceTo(v) {
+          const dx = this.x - v.x, dy = this.y - v.y, dz = this.z - v.z;
+          return Math.sqrt(dx * dx + dy * dy + dz * dz);
+        }
+      },
+      Raycaster: class {
+        constructor(origin, direction) { this.origin = origin; this.direction = direction; this.far = Infinity; }
+        intersectObject(mesh) { return mesh.__rayHits || []; }
+      },
+      BufferAttribute: class {
+        constructor(array, itemSize) {
+          this.array = array; this.itemSize = itemSize;
+          this.count = array.length / itemSize; this.needsUpdate = false;
+        }
+      },
+      GLTFLoader: class {
+        load(url, onLoad, onProgress, onError) {
+          // 'empty' URLs load an empty scene (donor-has-no-such-mesh);
+          // PS-2 donor URLs load synthetic donor scenes (fit checks);
+          // everything else fails to load (donor-load-failed).
+          if (String(url).indexOf('empty') >= 0) onLoad({ scene: { traverse() {} } });
+          else if (String(url).indexOf('donor-') >= 0) onLoad(ps2DonorScene(String(url)));
+          else if (onError) onError(new Error('stub load failed'));
+        }
+      },
+    },
+  };
+  sb3.window = sb3;
+  sb3.localStorage = fakeLocalStorage;
+  sb3.window.DNA_TO_MORPH = {
+    faceJawW: 'Jaw_Width', chest: 'Chest_Size', muscularity: 'Body_Muscular',
+    bodyFat: 'Body_Gut', waist: 'Waist_Size',
+  };
+  sb3.window.applyShapeMorphs = function (f) {
+    // Simulate the engine DNA bridge: shape keys -> shapeMorphs for
+    // morphs the model actually carries.
+    const ud = f.model && f.model.userData;
+    if (!ud) return;
+    const out = {};
+    if (ud.morphMap) {
+      const map = sb3.window.DNA_TO_MORPH || {};
+      for (const k in (f.shape || {})) {
+        const morph = map[k];
+        if (!morph || !ud.morphMap[morph]) continue;
+        const v = +f.shape[k];
+        out[morph] = Math.max(0, Math.min(1,
+          (k === 'muscularity' || k === 'bodyFat' || k === 'fem') ? v : v - 1));
+      }
+    }
+    ud.shapeMorphs = out;
+  };
+  const blendCalls = [];
+  sb3.window.BANNON_BODY_MORPHS = {
+    enabled: true,
+    regions: { Chest: { dnaKey: 'chest', liveGeometry: false } },
+    presetFor: () => null,
+    setBlend(f, target, weight) { blendCalls.push({ target, weight }); return true; },
+  };
+  const fH = fakeFighterFull(['M_Body', 'M_Head'], ['J_Chest', 'J_Hips', 'J_Head'],
+    { Jaw_Width: 0, Chest_Size: 1, Body_Chyna: 2 });
+  sb3.fighterFor = (side) => (side === 'p1' ? fH : null);
+  sb3.window.__targetHeightFor = () => 1.78;
+  vm.createContext(sb3);
+  vm.runInContext(script, sb3);
+  const B3 = sb3.window.BANNON_CUSTOMIZE;
+  check('sb3 brick loaded', !!B3);
+  check('height hook installed at load',
+    sb3.window.__targetHeightFor.__customize === true);
+  check('getHeight falls back to engine target 1.78',
+    B3.getHeight(fH).heightM === 1.78 && B3.getHeight(fH).source === 'engine', B3.getHeight(fH));
+  const hSet = B3.setHeight(fH, 2.0);
+  check('setHeight ok, rescales the model',
+    hSet.ok === true && hSet.scaled === true && Math.abs(fH.model.scale._s - 2.0 / 1.8) < 1e-9, hSet);
+  check('height hook returns the override for p1',
+    sb3.window.__targetHeightFor('p1') === 2.0);
+  check('height hook passes p2 through to the engine',
+    sb3.window.__targetHeightFor('p2') === 1.78);
+  check('setHeight clamps to 2.5', B3.setHeight(fH, 5).heightM === 2.5);
+  // NOTE: the stub's engine target (1.78) and measured height (1.8) differ
+  // on purpose — reset restores the TARGET, so the scale lands at
+  // 1.78/1.8, not 1. (In the real engine bind scales measured == target.)
+  check('resetHeight restores 1.78',
+    B3.resetHeight(fH).heightM === 1.78 &&
+    Math.abs(fH.model.scale._s - 1.78 / 1.8) < 1e-9 &&
+    B3.getHeight(fH).source === 'engine', fH.model.scale._s);
+  // Weight = the hips bone ONLY (the scale flows down the chain; a second
+  // bone in the same chain compounds — measured 1.80x chest for
+  // chest+hips, 3.24x for all four spine bones). The fake bones have no
+  // matrixWorld, so _axisScaleFor takes the (F,1,F) fallback path.
+  const wSet = B3.setWeight(fH, 144, 100);
+  check('setWeight ok, factor sqrt(1.44)=1.2, hips bone only',
+    wSet.ok === true && Math.abs(wSet.factor - 1.2) < 1e-9 &&
+    wSet.bones.length === 1 && wSet.bones[0] === 'J_Hips', wSet);
+  check('weight scales the hips bone x/z (fallback axes)',
+    fH.model._bones[1].scale.x === 1.2 && fH.model._bones[1].scale.z === 1.2 &&
+    fH.model._bones[1].scale.y === 1);
+  check('weight writes boneOverrides',
+    fH.model.userData.boneOverrides.jhips &&
+    fH.model.userData.boneOverrides.jhips.sx === 1.2);
+  check('setWeight twice does not compound',
+    B3.setWeight(fH, 144, 100).ok === true && fH.model._bones[1].scale.x === 1.2);
+  check('getWeight reads back', B3.getWeight(fH).kg === 144);
+  check('resetWeight restores rest scale + clears overrides', (() => {
+    B3.resetWeight(fH);
+    return fH.model._bones[1].scale.x === 1 &&
+      !fH.model.userData.boneOverrides.jhips && B3.getWeight(fH) === null;
+  })());
+  // Orientation-aware axes: a 2K26 spine bone (local X points DOWN, local
+  // Y to world width, local Z to world depth) takes (1,F,F); an identity
+  // (Mixamo-style) bone takes (F,1,F). Matrix4 elements are column-major.
+  check('axisScaleFor: 2K26 spine bone -> (1,F,F)', (() => {
+    const s = B3._axisScaleFor({
+      updateWorldMatrix() {},
+      matrixWorld: { elements: [0, -1, 0, 0, -1, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1] },
+    }, 1.34);
+    return s.sx === 1 && s.sy === 1.34 && s.sz === 1.34;
+  })());
+  check('axisScaleFor: identity bone -> (F,1,F)', (() => {
+    const s = B3._axisScaleFor({
+      updateWorldMatrix() {},
+      matrixWorld: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] },
+    }, 1.34);
+    return s.sx === 1.34 && s.sy === 1 && s.sz === 1.34;
+  })());
+  check('setWeight with no bones -> no-width-bones',
+    B3.setWeight(fakeFighter(['M_Body']), 120).reason === 'no-width-bones');
+  const sc1 = B3.setFaceSculpt(fH, 'faceJawW', 1.5);
+  check('setFaceSculpt matches Jaw_Width',
+    sc1.ok === true && sc1.applied === true && sc1.matched.includes('Jaw_Width'), sc1);
+  check('sculpt writes f.shape', fH.shape.faceJawW === 1.5);
+  const sc2 = B3.setBodySculpt(fH, 'muscularity', 0.7);
+  check('setBodySculpt with no matching target reports honestly',
+    sc2.ok === true && sc2.applied === false && sc2.reason === 'no-matching-target', sc2);
+  check('setFaceSculpt unknown key rejected',
+    B3.setFaceSculpt(fH, 'faceNope', 1.5).reason === 'no-such-key');
+  const sc3 = B3.setFaceSculpt(fakeFighter(['M_Head']), 'faceJawW', 1.5);
+  check('sculpt on a model with no morph targets reports no-morph-targets',
+    sc3.ok === true && sc3.applied === false && sc3.reason === 'no-morph-targets', sc3);
+  check('listMorphs finds the GLB targets',
+    B3.listMorphs(fH).map((m) => m.name).join(',') === 'Body_Chyna,Chest_Size,Jaw_Width',
+    B3.listMorphs(fH));
+  const fm1 = B3.setFaceMorph(fH, 'Jaw_Width', 0.6);
+  check('setFaceMorph known target ok',
+    fm1.ok === true && fH.model.userData.morphStore.Jaw_Width === 0.6, fm1);
+  check('setFaceMorph unknown target rejected',
+    B3.setFaceMorph(fH, 'Nope_Morph', 0.5).reason === 'no-such-morph');
+  check('getFaceMorph reads back', B3.getFaceMorph(fH, 'Jaw_Width') === 0.6);
+  check('listBodyBlends finds Body_Chyna',
+    B3.listBodyBlends(fH).some((b) => b.target === 'Body_Chyna'));
+  check('listBodyRegions delegates to #268 stub',
+    B3.listBodyRegions().some((r) => r.region === 'Chest' && r.source === 'body-morphs'));
+  const bl1 = B3.setBodyBlend(fH, 'Body_Chyna', 0.75);
+  check('setBodyBlend delegates to #268',
+    bl1.ok === true && bl1.via === 'body-morphs' && blendCalls.length === 1, bl1);
+  B3.registerProvider('face', {
+    name: 'prov',
+    list: () => [{ id: 'Prov_Morph', label: 'Provided morph' }],
+    apply: (f, id, v) => (id === 'Prov_Morph' ? { ok: true, via: 'prov' } : { ok: false }),
+  });
+  check('listMorphs includes provider entries',
+    B3.listMorphs(fH).some((m) => m.name === 'Prov_Morph' && m.source === 'provider:prov'));
+  check('setFaceMorph falls through to the provider',
+    B3.setFaceMorph(fH, 'Prov_Morph', 0.5).via === 'provider');
+  // uvAtPoint is raycast-first: the nearest vertex can sit on a
+  // different part of the mesh (the 2026-11-22 proof bug — an aim in
+  // front of Bret's tights resolved to an inner-thigh vertex, then a
+  // chest-strap vertex). The stub mesh's nearest vertex is at UV
+  // (0.9, 0.9) but its raycast hits (0.3, 0.3): the raycast must win.
+  const uvMesh = fakeMesh('M_Outfit');
+  uvMesh.raycast = function () {}; // mark as a raycastable mesh
+  uvMesh.geometry = {
+    attributes: {
+      position: { count: 2,
+        getX: (i) => [0, 0.5][i], getY: (i) => [1.2, 1.2][i], getZ: (i) => [0.2, 0.2][i] },
+      uv: { count: 2,
+        getX: (i) => [0.9, 0.1][i], getY: (i) => [0.9, 0.1][i] },
+    },
+  };
+  uvMesh.__rayHits = [{ uv: { x: 0.3, y: 0.3 } }];
+  const fUV = fakeFighter(['M_Outfit']);
+  fUV.model._meshes[0] = uvMesh;
+  const uvHit = B3.uvAtPoint(fUV, 'M_Outfit', { x: 0, y: 1.2, z: 0.7 });
+  check('uvAtPoint prefers the raycast hit over the nearest vertex',
+    uvHit && Math.abs(uvHit.u - 0.3) < 1e-9 && Math.abs(uvHit.v - 0.3) < 1e-9, uvHit);
+  uvMesh.__rayHits = [];
+  const uvFb = B3.uvAtPoint(fUV, 'M_Outfit', { x: 0, y: 1.2, z: 0.7 });
+  check('uvAtPoint falls back to nearest vertex on raycast miss',
+    uvFb && Math.abs(uvFb.u - 0.9) < 1e-9 && Math.abs(uvFb.v - 0.9) < 1e-9, uvFb);
+  // _fitTo band push-out: a donor vertex inside the target body's waist
+  // is pushed out past the surface; a vertex already outside is left
+  // alone. (The 2026-11-22 proof bug: Bret's tights' waistband sat
+  // INSIDE Albert's gut, hiding the waistband logo under the body's
+  // painted briefs.) The donor and target bboxes match exactly, so the
+  // uniform-fit step is identity and only the push-out moves anything.
+  function geomFromVerts(verts) {
+    const v = verts.map((p) => p.slice());
+    return {
+      attributes: {
+        position: {
+          count: v.length,
+          getX: (i) => v[i][0],
+          getY: (i) => v[i][1],
+          getZ: (i) => v[i][2],
+          setXYZ: (i, x, y, z) => { v[i][0] = x; v[i][1] = y; v[i][2] = z; },
+          needsUpdate: false,
+        },
+      },
+      computeBoundingSphere() {},
+    };
+  }
+  const fitBody = { geometry: geomFromVerts([
+    [-0.2, 0.5, 0], [0.2, 0.5, 0], [0, 0.5, 0.2], [0, 0.5, -0.1], // waist band (50%)
+    [-0.1, 0, 0], [0.1, 0, 0], [0, 0, 0.1], [0, 0, -0.1],          // lower band (0%)
+    [-0.2, 1.0, 0], [0.2, 1.0, 0], [0, 1.0, 0.2], [0, 1.0, -0.1], // upper band (100%)
+  ]) };
+  const fitDonor = { geometry: geomFromVerts([
+    [0, 0.5, 0.05],   // A: inside the waist (body front z=0.2) -> pushed out
+    [0, 0, 0.15],     // B: outside the lower band (body front z=0.1) -> untouched
+    [0, 1.0, 0.05],   // C: inside the upper band -> NOT pushed (shoulder cutoff)
+    [-0.2, 0.25, 0.2],// D/E: fill the donor bbox to match the target's
+    [0.2, 0.75, -0.1],
+  ]) };
+  B3._fitTo(fitDonor, fitBody, fitBody, false);
+  const dpos = fitDonor.geometry.attributes.position;
+  // The uncapped push for A would be 16cm, so the 15cm safety cap binds
+  // here: A lands at the surface (z=0.2) rather than past it. The
+  // browser proof verifies real clearance (the waistband fix needs ~9cm).
+  check('_fitTo pushes an inside waist vertex out to the body surface',
+    dpos.getZ(0) > 0.19, dpos.getZ(0));
+  check('_fitTo leaves an outside vertex alone',
+    dpos.getZ(1) === 0.15, dpos.getZ(1));
+  check('_fitTo skips bands above the shoulder cutoff',
+    dpos.getZ(2) === 0.05, dpos.getZ(2));
+  // Heads have no shoulder cutoff: the same vertex IS pushed when the
+  // target is a head.
+  const fitHeadDonor = { geometry: geomFromVerts([[0, 1.0, 0.05]]) };
+  B3._pushOutOfBody(fitHeadDonor, fitBody, true);
+  check('_pushOutOfBody applies to the whole head (no cutoff)',
+    fitHeadDonor.geometry.attributes.position.getZ(0) > 0.19,
+    fitHeadDonor.geometry.attributes.position.getZ(0));
+  // Parts/hair provider fall-through: when the built-in donor path
+  // yields nothing, providers get their chance (the pull-in lane's
+  // interface — v1.1.0 registered parts/hair providers but no op
+  // consulted them).
+  const fP = fakeFighter(['M_Outfit', 'M_Body']);
+  fP.model._meshes[1].isSkinnedMesh = true;
+  fP.model._meshes[1].skeleton = { bones: [] };
+  fP.model.add = (o) => { o.parent = fP.model; fP.model._meshes.push(o); };
+  fP.model.remove = (o) => { const i = fP.model._meshes.indexOf(o); if (i >= 0) fP.model._meshes.splice(i, 1); };
+  B3.registerProvider('parts', {
+    name: 'test-parts',
+    list: () => [{ id: 'test:cape', label: 'Test Cape', cat: 'OUTFITS' }],
+    apply: (f, id) => {
+      if (id !== 'M_Outfit:fake://missing.glb') return { ok: false };
+      f.model.add(fakeMesh('M_Outfit'));
+      return { ok: true };
+    },
+  });
+  B3.registerProvider('hair', {
+    name: 'test-hair',
+    list: () => [{ id: 'test:mohawk', label: 'Test Mohawk', cat: 'HAIR' }],
+    apply: (f, id) => {
+      if (id.indexOf('HAIR:') !== 0) return { ok: false };
+      f.model.add(fakeMesh('M_Hair'));
+      return { ok: true };
+    },
+  });
+  const pp1 = await B3.setPart(fP, 'M_Outfit', 'fake://missing.glb');
+  check('setPart falls through to a parts provider on donor-load-failed',
+    pp1.ok === true && pp1.via === 'provider' && pp1.provider === 'test-parts', pp1);
+  check('provider part is recorded in state with kind + id',
+    fP._customize.parts.M_Outfit &&
+    fP._customize.parts.M_Outfit.provider === 'test-parts' &&
+    fP._customize.parts.M_Outfit.kind === 'parts' &&
+    fP._customize.parts.M_Outfit.id === 'M_Outfit:fake://missing.glb',
+    fP._customize.parts.M_Outfit);
+  check('provider part hides the fighter\'s own slot mesh',
+    fP.model._meshes[0].visible === false);
+  const ppRem = B3.removePart(fP, 'M_Outfit');
+  check('removePart removes a provider part and restores the own mesh',
+    ppRem.ok === true && ppRem.removed.length === 1 &&
+    fP.model._meshes[0].visible === true && !fP._customize.parts.M_Outfit, ppRem);
+  const pp2 = await B3.setPart(fP, 'M_Outfit', 'fake://other.glb');
+  check('setPart returns the original failure when no provider handles it',
+    pp2.ok === false && pp2.reason === 'donor-load-failed', pp2);
+  const pp3 = await B3.setPart(fP, 'M_Outfit', 'fake://empty.glb');
+  check('donor-has-no-such-mesh also falls through (and fails cleanly here)',
+    pp3.ok === false && pp3.reason === 'donor-has-no-such-mesh', pp3);
+  const fH2 = fakeFighter(['M_Body']);
+  fH2.model._meshes[0].isSkinnedMesh = true;
+  fH2.model._meshes[0].skeleton = { bones: [] };
+  fH2.model.add = (o) => { o.parent = fH2.model; fH2.model._meshes.push(o); };
+  fH2.model.remove = (o) => { const i = fH2.model._meshes.indexOf(o); if (i >= 0) fH2.model._meshes.splice(i, 1); };
+  const ppHair = await B3.setHair(fH2, 'fake://hair.glb');
+  check('setHair falls through to a hair provider (hair before parts)',
+    ppHair.ok === true && ppHair.via === 'provider' && ppHair.provider === 'test-hair' &&
+    ppHair.kind === 'hair', ppHair);
+  const lp = B3.listParts('OUTFITS', {});
+  check('listParts includes provider parts',
+    lp.parts.some((p) => p.id === 'test:cape' && p.source === 'provider:test-parts'), lp.parts);
+  const fP2 = fakeFighter(['M_Outfit', 'M_Body']);
+  fP2.model._meshes[1].isSkinnedMesh = true;
+  fP2.model._meshes[1].skeleton = { bones: [] };
+  fP2.model.add = (o) => { o.parent = fP2.model; fP2.model._meshes.push(o); };
+  fP2.model.remove = (o) => { const i = fP2.model._meshes.indexOf(o); if (i >= 0) fP2.model._meshes.splice(i, 1); };
+  await B3.applyCustomization(fP2, { parts: { M_Outfit: {
+    provider: 'test-parts', kind: 'parts', id: 'M_Outfit:fake://missing.glb',
+    meshes: ['M_Outfit'], hidden: ['M_Outfit'] } } });
+  check('applyCustomization re-applies a provider part',
+    fP2.model._meshes.length === 3 && fP2.model._meshes[0].visible === false &&
+    fP2._customize.parts.M_Outfit.provider === 'test-parts',
+    { n: fP2.model._meshes.length, ownVisible: fP2.model._meshes[0].visible });
+  // Full round-trip: apply a saved state, then reset.
+  const fR = fakeFighterFull(['M_Body', 'M_Head'], ['J_Chest', 'J_Hips'],
+    { Jaw_Width: 0, Chest_Size: 1 });
+  fR.name = 'Original';
+  await B3.applyCustomization(fR, {
+    name: 'Renamed', heightM: 1.9, weightKg: 121, weightBaseKg: 100,
+    face: { sculpt: { faceJawW: 1.4 }, morphs: { Jaw_Width: 0.3 } },
+    body: { sculpt: { chest: 1.2 }, blend: null },
+    parts: {}, colors: {}, logos: {}, facePaint: null, attire: null,
+  });
+  check('applyCustomization restores the name', fR.name === 'Renamed', fR.name);
+  check('applyCustomization restores the height',
+    B3.getHeight(fR).heightM === 1.9, B3.getHeight(fR));
+  check('applyCustomization restores the weight',
+    B3.getWeight(fR).kg === 121 && Math.abs(fR.model._bones[1].scale.x - 1.1) < 1e-9);
+  check('applyCustomization restores sculpt + morphs',
+    fR.shape.faceJawW === 1.4 && fR.shape.chest === 1.2 &&
+    fR.model.userData.morphStore.Jaw_Width === 0.3);
+  check('round-tripped state is JSON-safe', (() => {
+    try { JSON.parse(JSON.stringify(B3.getCustomization(fR))); return true; } catch (e) { return false; }
+  })());
+  check('reset restores everything', (() => {
+    B3.reset(fR);
+    const st = B3.getCustomization(fR);
+    return fR.name === 'Original' && st.name === null && st.heightM === null &&
+      st.weightKg === null && !fR.shape.faceJawW && !fR.shape.chest &&
+      fR.model._bones[1].scale.x === 1;
+  })());
+
+  console.log('== PS-2 slot fit + Uint16 (setPart) ==');
+  // The sb3 brick hasn't loaded data yet — load it (slots + donors).
+  await B3.loadData();
+  // The slot map carries fit per slot; every mesh slot must have one.
+  {
+    const slots = B3.slots && B3.slots.slots;
+    const meshSlots = Object.keys(slots || {}).filter((k) => slots[k].kind === 'mesh');
+    const missingFit = meshSlots.filter((k) => slots[k].fit !== 'head' && slots[k].fit !== 'body');
+    check('all 25 mesh slots carry a fit field', meshSlots.length === 25 && missingFit.length === 0,
+      'mesh=' + meshSlots.length + ' missing=' + JSON.stringify(missingFit));
+    check('MASK/MAKE_UP/CAP_HATS/PIERCE fit head',
+      ['MASK', 'MAKE_UP', 'CAP_HATS', 'PIERCE'].every((k) => slots[k].fit === 'head'));
+    check('TIGHTS/TOPS/SHOES fit body',
+      ['TIGHTS', 'TOPS', 'SHOES'].every((k) => slots[k].fit === 'body'));
+  }
+  // MASK (head slot) fits to the head ref: the donor mask's centre Y
+  // lands in the head region (~1.80), not the body region (~0.90).
+  {
+    const f = ps2TargetFighter(['J_Root', 'J_Hips', 'J_Head']);
+    const r = await B3.setPart(f, 'MASK', 'fake://donor-mask.glb');
+    const cy = ps2Served ? meshCentreY(ps2Served) : -1;
+    check('setPart MASK ok', r.ok === true, r);
+    check('MASK fits to the head (centre Y ~1.80, not ~0.90)',
+      cy > 1.5 && cy < 2.1, 'centreY=' + cy.toFixed(3));
+  }
+  // TIGHTS (body slot) fits to the body ref.
+  {
+    const f = ps2TargetFighter(['J_Root', 'J_Hips', 'J_Head']);
+    const r = await B3.setPart(f, 'TIGHTS', 'fake://donor-tights.glb');
+    const cy = ps2Served ? meshCentreY(ps2Served) : -1;
+    check('setPart TIGHTS ok', r.ok === true, r);
+    check('TIGHTS fits to the body (centre Y ~0.95, not ~1.80)',
+      cy > 0.5 && cy < 1.2, 'centreY=' + cy.toFixed(3));
+  }
+  // Mesh-name call (no slot spec) falls back to the extended regex.
+  {
+    const f = ps2TargetFighter(['J_Root', 'J_Hips', 'J_Head']);
+    const r = await B3.setPart(f, 'M_Mask', 'fake://donor-mask.glb');
+    const cy = ps2Served ? meshCentreY(ps2Served) : -1;
+    check('setPart M_Mask (mesh name) fits to the head',
+      r.ok === true && cy > 1.5 && cy < 2.1, 'centreY=' + cy.toFixed(3));
+  }
+  // Small head parts skip the push-out (PS-2 fix): a lash-sized part
+  // keeps its fitted x-range instead of being shoved ~2x wider.
+  {
+    const f = ps2TargetFighter(['J_Root', 'J_Hips', 'J_Head']);
+    const r = await B3.setPart(f, 'EYELASHE', 'fake://donor-lash.glb');
+    let xr = -1;
+    if (ps2Served) {
+      const p = ps2Served.geometry.attributes.position;
+      let mn = 1e9, mx = -1e9;
+      for (let i = 0; i < p.count; i++) { mn = Math.min(mn, p.getX(i)); mx = Math.max(mx, p.getX(i)); }
+      xr = mx - mn;
+    }
+    check('small head part skips the push-out (lash x-range stays ~0.11)',
+      r.ok === true && xr > 0.08 && xr < 0.16, 'xRange=' + xr.toFixed(3));
+  }
+  // setPart Uint16: donor hair (Uint8) weighted to Hair_b11 remaps onto
+  // a 300-bone target where Hair_b11 sits at index 276 — the upgrade
+  // must happen BEFORE the write, or 276 wraps to 20 (PS-2 finding).
+  {
+    const bones = [];
+    for (let i = 0; i < 300; i++) bones.push('J_Bone_' + i);
+    bones[0] = 'J_Root'; bones[5] = 'J_Head'; bones[276] = 'Hair_b11';
+    const f = ps2TargetFighter(bones);
+    const r = await B3.setPart(f, 'HAIR', 'fake://donor-hair-u16.glb');
+    check('setPart HAIR (Uint16 case) ok', r.ok === true, r);
+    if (ps2Served) {
+      const arr = ps2Served.geometry.attributes.skinIndex.array;
+      check('skinIndex upgraded to Uint16Array', arr instanceof Uint16Array,
+        arr && arr.constructor.name);
+      check('Hair_b11 remaps to 276 (not wrapped to 20)', arr[0] === 276, 'got ' + arr[0]);
+    } else {
+      check('donor mesh served', false);
+    }
+  }
+
+  console.log('== status ==');
+  const s = B.status();
+  check('status reports named catalog', s.catalog === 'named', s.catalog);
+  check('status reports hooks', s.hooks && s.hooks.three === false && s.hooks.gltfLoader === false, s.hooks);
+  check('status reports height hook absent in main sandbox', s.hooks.targetHeight === false);
+
+  console.log('\n' + passed + ' passed, ' + failed + ' failed');
+  if (failed) { console.log('failures: ' + failures.join(', ')); process.exit(1); }
+})().catch((e) => { console.error('harness crashed:', e); process.exit(2); });
