@@ -228,7 +228,7 @@ var ALIASES = {
 /* names never exposed as controls (explicit/anatomical morphs are out of scope) */
 var EXPLICIT = /puss|anus|anal|vagin|genital|penis|nipple|areola|clit|labia|erect|arous|squirt/i;
 function isExplicit(name) { return EXPLICIT.test(String(name)); }
-function norm(n) { return String(n).toLowerCase().replace(/^(blendshape\d*\.|shapekey_|morph_)/, '').replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, ''); }
+function norm(n) { return String(n).toLowerCase().replace(/^(blendshape\d*\.|shapekey_|morph_)/, '').replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_').replace(/^_|_$$/g, ''); }
 /* morphNames: array (index -> name). Returns { channel: index } */
 function resolve(morphNames) {
   var byNorm = {}, out = {};

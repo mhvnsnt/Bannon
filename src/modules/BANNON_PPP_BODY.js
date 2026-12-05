@@ -3206,7 +3206,7 @@ function buildFromMesh(positions, indices, opts = {}) {
   // NOTE: meshes over budget are rejected (not decimated) — the caller
   // picks a LOD. Silent decimation would simulate the wrong shape.
   if (vCount > budget) {
-    throw new Error(`cloth: mesh has ${vCount} verts, budget ${budget} — supply a LOD`);
+    throw new Error(`cloth: mesh has $${vCount} verts, budget $${budget} — supply a LOD`);
   }
   const pinTest = opts.pinTest || (() => false);
   const areaSum = new Float64Array(vCount);
@@ -4593,7 +4593,7 @@ if (!_COLLISION_OK) _warn('[BANNON_WH_HAIR_SPRING] BANNON_WH_COLLISION absent �
    (/jiggle|ponytail/i), which remain WHSpringBones' territory.
    ============================================================ */
 const HAIR_NAME = /hair|swg_/i;
-const DAZ_SECTION = /^(back|bangs|front|side|left|right|cap)\w*\d*$/i;
+const DAZ_SECTION = /^(back|bangs|front|side|left|right|cap)\w*\d*$$/i;
 const FACE_BLOCK = /mayu|eye|mabuta|lip|jaw|hana|hoho|chobo|bero|tongue|teeth|mouth|nose|brow|lid|cheek|ear_|labia|gaze|face|__offset|__group/i;
 const HEAD_NAME = /^(head|neck)/i;
 
@@ -4703,7 +4703,7 @@ class HairSpringSystem {
     if (!opts.colliders) {
       // default: a head sphere on the first head-named bone we find
       let head = null;
-      root.traverse((o) => { if (!head && o.isBone && /^head$/i.test(o.name)) head = o; });
+      root.traverse((o) => { if (!head && o.isBone && /^head$$/i.test(o.name)) head = o; });
       if (head) this.colliders = [{ bone: head, radius: 0.115, offset: new THREE.Vector3(0, 0.03, 0), center: new THREE.Vector3() }];
     }
     // shared collision core set (see header): posed per substep
@@ -7614,7 +7614,7 @@ function attach(THREE, root, preset, opts) {
       try {
         var baseUrl = opts.fsmpBaseUrl;
         if (!baseUrl && preset.fsmp.modules && preset.fsmp.modules.core) {
-          baseUrl = preset.fsmp.modules.core.replace(/[^/]+$/, '');
+          baseUrl = preset.fsmp.modules.core.replace(/[^/]+$$/, '');
         }
         var f = await FSMP.attach(THREE, mesh, baseUrl ? { baseUrl: baseUrl } : {});
         handle.fsmp = f;

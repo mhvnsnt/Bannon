@@ -54284,7 +54284,7 @@ console.log('%c[BANNON_MOVEPOOL] 104 MDickie moves now reachable by position —
     var side=(target && target.x>=0)?1:-1;
     var half=(window.RING_HALF!=null?window.RING_HALF:3.5);
     f.x=side*(half+0.9); f.z=(target?target.z:0);
-    try{ f.zone='FLOOR'; f.zoneY=(window.ZONE_Y?window.ZONE_Y.FLOOR:-1.0668); }catch(e){}
+    try{ f.zone='FLOOR'; f.zoneY=(window.ZONE_Y?window.ZONE_Y.FLOOR:-0.85); }catch(e){}
     try{ if(f._autoZoneFromPosition) f._autoZoneFromPosition(); }catch(e){}
     fighters.push(f);
     // HIS BODY, NOT A TUBE. The run-in spawned through dressFighter alone, and dressFighter only
@@ -60102,7 +60102,7 @@ window.__deriveVariant = async function(key){
     if (!f) return false;
     ST.phase = 'entrance'; ST.who = f; ST.since = now();
     try{
-      f.x = 0; f.z = stageZ() + 1.4; f.zone = 'FLOOR'; f.zoneY = (window.ZONE_Y ? window.ZONE_Y.FLOOR : -1.0668);
+      f.x = 0; f.z = stageZ() + 1.4; f.zone = 'FLOOR'; f.zoneY = (window.ZONE_Y ? window.ZONE_Y.FLOOR : -0.85);
       f.state = 'idle'; f.stateTime = 0; f.vx = 0; f.vz = 0;
       f.facing = -Math.PI / 2;                      // looking down the ramp at the ring
       f.ragdoll = false;
@@ -60141,7 +60141,7 @@ window.__deriveVariant = async function(key){
     if (what === 'ring'){
       // hand off to the REAL ring-in path rather than teleporting: walk to the apron and let
       // zoneAction climb through the ropes exactly as it does any other time.
-      try{ f.z = rampMouth(); f.zone = 'FLOOR'; f.zoneY = (window.ZONE_Y ? window.ZONE_Y.FLOOR : -1.0668); if (f.zoneAction) f.zoneAction(); }catch(e){}
+      try{ f.z = rampMouth(); f.zone = 'FLOOR'; f.zoneY = (window.ZONE_Y ? window.ZONE_Y.FLOOR : -0.85); if (f.zoneAction) f.zoneAction(); }catch(e){}
       finish();
     } else if (what === 'skip'){
       try{ f.x = 0; f.z = HZ() * 0.55; f.zone = 'RING'; f.zoneY = (window.ZONE_Y ? window.ZONE_Y.RING : 0); f.state = 'idle'; }catch(e){}
@@ -62316,7 +62316,7 @@ window.__deriveVariant = async function(key){
         var g0 = ST.gen;
         gltf('assets/models/props/mdickie/table.glb', function(o){
           var h = A(); if(!h || !o || g0 !== ST.gen) return;
-          h.add(own(fitTo(o, 0.95, sp[0], FY()+(window.ZONE_Y?window.ZONE_Y.FLOOR:-1.0668), sp[1])));    // ringside floor, not the mat
+          h.add(own(fitTo(o, 0.95, sp[0], FY()-0.85, sp[1])));    // ringside floor, not the mat
         });
         try{ if(window.BANNON_PROPS) window.BANNON_PROPS.register('table', sp[0], sp[1], { state:'standing' }); }catch(e){}
         // the weapons tick owns the 350N shatter, so the table has to exist THERE too or going
@@ -62337,7 +62337,7 @@ window.__deriveVariant = async function(key){
         var g0 = ST.gen;
         gltf('assets/models/props/mdickie/chair.glb', function(o){
           var h = A(); if(!h || !o || g0 !== ST.gen) return;
-          h.add(own(fitTo(o, 0.9, x, FY()+(window.ZONE_Y?window.ZONE_Y.FLOOR:-1.0668), z)));
+          h.add(own(fitTo(o, 0.9, x, FY()-0.85, z)));
         });
         try{ if(window.BANNON_PROPS) window.BANNON_PROPS.register('chair', x, z, { state:'closed' }); }catch(e){}
         try{ if(window.BANNON_MDICKIE && window.BANNON_MDICKIE.spawnWeapon) window.BANNON_MDICKIE.spawnWeapon('chair', x, z); }catch(e){}
@@ -62372,7 +62372,7 @@ window.__deriveVariant = async function(key){
     var gF = ST.gen;
     gltf('assets/models/env/mdickie/world/ht3/Flame_Thrower.glb', function(o){
       if(!o || gF !== ST.gen) return; var hh = A(); if(!hh) return;
-      hh.add(own(fitTo(o, 1.5, -(HX()+1.6), FY()+(window.ZONE_Y?window.ZONE_Y.FLOOR:-1.0668), -(HZ()+1.6))));
+      hh.add(own(fitTo(o, 1.5, -(HX()+1.6), FY()-0.85, -(HZ()+1.6))));
     });
     ST.fire = { group:g, planes:planes, t:0 };
     ST.built.push('fire');
@@ -62384,7 +62384,7 @@ window.__deriveVariant = async function(key){
     gltf('assets/models/env/mdickie/world/ht3/Coffin.glb', function(o){
       var h = A(); if(!h || !o || gC !== ST.gen) return;
       var x = 0, z = HZ()+2.1;
-      h.add(own(fitTo(o, 0.62, x, FY()+(window.ZONE_Y?window.ZONE_Y.FLOOR:-1.0668), z)));
+      h.add(own(fitTo(o, 0.62, x, FY()-0.85, z)));
       ST.casket = { x:x, z:z, open:true, inside:null, closing:0 };
     });
     // the state exists even if the mesh is still loading, so the win condition never waits on the net
@@ -62444,7 +62444,7 @@ window.__deriveVariant = async function(key){
         f._roofFell = true;
         f._onProp = null; f._onTop = false; f.airLift = 0;
         f.zone = 'FLOOR';
-        f.zoneY = (window.ZONE_Y ? window.ZONE_Y.FLOOR : -1.0668);   // zone and height move together
+        f.zoneY = (window.ZONE_Y ? window.ZONE_Y.FLOOR : -0.85);   // zone and height move together
         try{ if(f.ragdollOn) f.ragdollOn(); else f.ragdoll = true; }catch(e){}
         try{ f.hp = Math.max(1, (f.hp||100) - 220); f.poise = 0; }catch(e){}
         say('OFF THE TOP OF THE CELL!', nameOf(f));
@@ -63042,6 +63042,344 @@ window.__deriveVariant = async function(key){
 
 <script>
 // ============================================================================================
+// BANNON_HYBRID_WIRING — forklift + 2K26 animations + carry-steering + blend + sine struggle,
+// wired into ONE working system (2026-11-26, hybrid-wiring lane).
+//
+// Base: PR #595 branch (clip-source-positions/staging-wired) — the staging wiring is underneath.
+// Mars's order (2026-11-26 05:49): wire it all together into a working system and show videos
+// proving it works. The forklift system is ALREADY BUILT (two sticks, craneLift/craneTwist, 4
+// grapple stages, delivery table, bridge, GLOCK spring, sine teeter, stamina/exhaustion) — this
+// block WIRES it to the 2K26 clips and to the carry, it does not rebuild it.
+//
+// WHAT THIS BLOCK DOES (stacking — layer on top, never replace or delete a Bannon system;
+// Bannon's own language throughout, no other game's terminology):
+//   1. CARRY-STEERING — a stage-3 carrier can walk the held opponent across RING -> APRON ->
+//      FLOOR (and back), the victim's zone following, so a suplex can be delivered onto any
+//      surface (turnbuckle, apron, barricade, steps, announce table, out of the ring). The
+//      live updateZone is the patchZone wrapper, whose grappling early-return blocked ALL zone
+//      transitions while grappling. This wrapper runs the same patchZone rules for a stage-3
+//      carrier only, and syncs the victim. Everything else calls the original.
+//   2. BLEND — a 0.25 s crossfade on the hoist -> delivery boundary (attacker poseDeliver +
+//      victim _slamVictimKin), replacing the hard switch. Root/throw path is NOT blended.
+//   3. SINE STRUGGLE — apex §2.4 steps 1-3 are SURGICAL EDITS in poseGrab's teeter block
+//      (not in this block): S is apex-gated and driven by the victim's resistance; the
+//      beat-timed near-drop is back as a visual, not a verdict.
+//   4. CARRY-CLIP BINDINGS — the K26 brick ALREADY binds the four carry moves (phase-sliced,
+//      correct motions + hashes — verified against the measured offsets below). This block does
+//      NOT set .mocap bindings and does NOT overwrite the K26 brick's. What it adds is the
+//      MEASURED phase offsets (lift/apex/impact, from the source FK) — ground truth for
+//      verifying the K26 system's own slice points — plus a read-only verifier that reports,
+//      per move, whether the K26 binding exists and whether its clip has actually landed in
+//      STUDIO.clips. If a clip has not landed, the position plays procedurally (current
+//      behaviour, unchanged); landing the clips is the moveset-preview lane's attachment
+//      (Stage 1/2) — this lane does not write a converter.
+//
+// OPEN QUESTION (Mars's call, NOT resolved here): the stage-3 APEX STEER block feeds movement
+// fwd/strafe DIRECTLY into craneLift/craneTwist — direct arc control, more than "inertia and
+// physics". Mars ruled KEEP (movement steers the HOLD while carrying; the forklift stick owns
+// the ARC). Whether the direct feed matches that ruling is his call. This block does NOT
+// touch it.
+// ============================================================================================
+(function(){
+'use strict';
+if (typeof window==='undefined') return;
+if (window.BANNON_HYBRID_WIRING) return;   // idempotent — never double-install
+
+var VERSION = '1.0.0';
+// Measured 2K26 ringside floor (staging lane, 2K26 ring GLB). The engine's ZONE_Y.FLOOR is
+// -0.85 — 21.7 cm off. The carry path uses the measured value for carrier + victim on the
+// floor; the engine's global ZONE_Y.FLOOR is left alone for everything else.
+var HYBRID_FLOOR_Y = -1.067;
+
+// ---- Surfaces (from 2k26-staging.json's 12 surfaces + the staging lane's ring measurements).
+// groundY is the surface height; table/steps/ladder placement is UNMEASURED (staging lane's
+// honest gap) and marked so — do not treat those entries as measured positions.
+var BANNON_HYBRID_SURFACES = {
+  mat_center:      {zone:'RING',  groundY:0,       note:'ring mat centre'},
+  ropes_band:      {zone:'RING',  groundY:0,       note:'inside the ropes'},
+  corners:         {zone:'RING',  groundY:0,       note:'ring corners'},
+  turnbuckle_pads: {zone:'RING',  groundY:0,       note:'turnbuckle pads (delivery target)'},
+  apron:           {zone:'APRON', groundY:0,       note:'ring apron'},
+  ringside_floor:  {zone:'FLOOR', groundY:-1.067,  note:'measured 2K26 ringside floor'},
+  barricade:       {zone:'FLOOR', groundY:-1.067,  note:'ringside barricade loop'},
+  announce_tables: {zone:'FLOOR', groundY:-1.067,  note:'announce table (table top UNMEASURED)'},
+  ring_post:       {zone:'RING',  groundY:0,       note:'ring post'},
+  entrance_ramp:   {zone:'FLOOR', groundY:-1.067,  note:'entrance ramp (slope UNMEASURED)'},
+  ring_steps:      {zone:'FLOOR', groundY:-1.067,  note:'steel steps (placement UNMEASURED)'},
+  ladder:          {zone:'RING',  groundY:0,       note:'ladder (geometry UNMEASURED)'}
+};
+
+// ---- The four carry moves. Names from the FILES (map + naming table). The K26 brick
+// (BANNON_K26_COMBAT) already binds each one — phase-sliced — to a position/variant:
+//   SUPLEX_11 (variant of VERTICAL_SUPLEX), POWERBOMB_3 (variant of POWERBOMB),
+//   CHOKESLAM_4 (variant of CHOKESLAM), BACK_SUPLEX (base position, German Suplex 7).
+// The liftKey/deliverKey/vLiftKey/vDeliverKey below are the K26 brick's own keys (verified:
+// the motion ids + 8-char hashes match the measured clips exactly). The lift/deliver offsets
+// are measured from the source FK (retargeted clip, receiver root Y over time) — ground truth
+// for the K26 system's slice points. CARRY is unbound in the K26 system too (the GLOCK hold +
+// sine teeter ARE the carry).
+// NOTE — the BASE positions play DIFFERENT moves by the K26 brick's design (not this lane's
+// choice, and not overwritten here): VERTICAL_SUPLEX -> 4022 (2K26 Suplex 8, barricade),
+// POWERBOMB -> 50079 (Powerbomb 9), CHOKESLAM -> 50199. The four moves below are the carry
+// moves from the apex lane; three live on variant positions, one (German Suplex 7) on its base.
+var BANNON_HYBRID_CARRY_CLIPS = {
+  SUPLEX_11: { move:'2K26 Suplex 11', motion:11752, base:'VERTICAL_SUPLEX',
+    liftKey:'K26_11752_ATK_LIFT_E8F92FF7', deliverKey:'K26_11752_ATK_DLV_E8F92FF7',
+    vLiftKey:'K26_11752_VIC_LIFT_489163EE', vDeliverKey:'K26_11752_VIC_DLV_489163EE',
+    lift:[0.481,0.531], deliver:[0.531,0.655] },
+  BACK_SUPLEX: { move:'2K26 German Suplex 7', motion:15409, base:'BACK_SUPLEX',
+    liftKey:'K26_15409_ATK_LIFT_05F95E44', deliverKey:'K26_15409_ATK_DLV_05F95E44',
+    vLiftKey:'K26_15409_VIC_LIFT_50681A2C', vDeliverKey:'K26_15409_VIC_DLV_50681A2C',
+    lift:[0.536,0.575], deliver:[0.575,0.690] },
+  POWERBOMB_3: { move:'2K26 Powerbomb 3', motion:50005, base:'POWERBOMB',
+    liftKey:'K26_50005_ATK_LIFT_3F0EEAFD', deliverKey:'K26_50005_ATK_DLV_3F0EEAFD',
+    vLiftKey:'K26_50005_VIC_LIFT_89E4FEF5', vDeliverKey:'K26_50005_VIC_DLV_89E4FEF5',
+    lift:[0.321,0.596], deliver:[0.596,0.722] },
+  CHOKESLAM_4: { move:'2K26 Chokeslam 4', motion:50552, base:'CHOKESLAM',
+    liftKey:'K26_50552_ATK_LIFT_4535B296', deliverKey:'K26_50552_ATK_DLV_4535B296',
+    vLiftKey:'K26_50552_VIC_LIFT_E59CFE9E', vDeliverKey:'K26_50552_VIC_DLV_E59CFE9E',
+    lift:[0.707,0.769], deliver:[0.769,0.901] }
+};
+
+// ---- Clip slicing (a runtime WINDOW over an already-converted studio clip, not a conversion).
+// A studio clip is {keys:[{t,pose,bones?,morphs?}], dur}. sliceStudioClip returns a new studio
+// clip covering phase [a,b] of the original, re-timed to [0, dur']. The existing stage readers
+// (poseGrab / poseDeliver / poseGrabbed) play it unchanged — no reader edits needed. Boundary
+// keys are carried in so the slice interpolates cleanly at its edges (samplePose clamps).
+function sliceStudioClip(clip, a, b){
+  try{
+    if (!clip || !clip.keys || !clip.keys.length) return null;
+    var dur = clip.dur || 1;
+    var t0 = a*dur, t1 = b*dur;
+    var nd = t1 - t0;
+    if (nd < 0.05) return null;
+    var ks = clip.keys, out = [], i, k;
+    var before = null, after = null;
+    for (i=0;i<ks.length;i++){ k=ks[i];
+      if (k.t < t0 - 1e-6){ before = k; continue; }
+      if (k.t > t1 + 1e-6){ after = k; break; }
+      out.push({t:Math.max(0, k.t - t0), pose:k.pose, bones:k.bones, morphs:k.morphs});
+    }
+    if (!out.length){
+      // No key inside the range (narrow range + coarse keys): the slice is still defined —
+      // the pose at t0 is the nearest key before it, at t1 the nearest key after it.
+      if (before && after) out.push({t:0, pose:before.pose, bones:before.bones, morphs:before.morphs},
+                                    {t:nd, pose:after.pose, bones:after.bones, morphs:after.morphs});
+      else return null;
+    }
+    if (before && out[0].t > 0) out.unshift({t:0, pose:before.pose, bones:before.bones, morphs:before.morphs});
+    if (after && out[out.length-1].t < nd) out.push({t:nd, pose:after.pose, bones:after.bones, morphs:after.morphs});
+    return {keys:out, dur:nd};
+  }catch(e){ return null; }
+}
+
+// ---- Verifier (READ-ONLY — it never writes a binding). For each carry move, report
+// whether the K26 brick's binding exists on the position/variant AND whether its clip has
+// actually landed in STUDIO.clips. States: 'live' (bound + clip landed), 'clip-not-landed'
+// (bound but the clip is not in STUDIO.clips — the moveset lane's attachment gap; the
+// position plays procedurally), 'no-binding' (the K26 brick did not bind it). The clip check
+// also consults the CLIPS2K26 cache when it exists (a clip the brick has validated but not
+// yet placed in STUDIO.clips counts as 'cached', not 'live').
+function verifyCarryBindings(){
+  var out = {};
+  try{
+    for (var pos in BANNON_HYBRID_CARRY_CLIPS){
+      var e = BANNON_HYBRID_CARRY_CLIPS[pos];
+      var GP = (typeof GRAPPLE_POSITIONS!=='undefined') ? GRAPPLE_POSITIONS[pos] : null;
+      var bound = !!(GP && GP.mocap && GP.mocap.DELIVER);
+      var clipOk = false;
+      try{
+        if (typeof STUDIO!=='undefined' && STUDIO.clips){
+          clipOk = !!(STUDIO.clips[e.deliverKey] && STUDIO.clips[e.liftKey]);
+        }
+      }catch(err){}
+      var state = !bound ? 'no-binding' : (!clipOk ? 'clip-not-landed' : 'live');
+      out[pos] = { move:e.move, bound:bound, clipLanded:clipOk, state:state };
+    }
+  }catch(err){}
+  return out;
+}
+
+// ---- 1. CARRY-STEERING -----------------------------------------------------------
+// The live updateZone is the patchZone wrapper: it captures the original but never calls it,
+// and its guard (`this.grappling||...`) blocks ALL zone transitions while grappling. The
+// carrier can walk (move2D's carry branch, speed 1.5) but can never change zones — that is the
+// missing piece behind the __025 walk-out and the Suplex 8 foot-position question.
+// carryZoneStep is the patchZone rules VERBATIM (same _zoneHold thresholds, same ARENA_HALF /
+// _apronPos), run for a stage-3 carrier only, plus the victim sync. The victim's x/z already
+// follows the carrier's chest anchor (poseGrabbed); this syncs the victim's zone/zoneY/
+// apronSide so the victim is IN the carrier's zone when the delivery lands them there.
+function carryZoneStep(f, dt){
+  var AH = (typeof ARENA_HALF!=='undefined') ? ARENA_HALF : 3.2;
+  var AHZ = (typeof ARENA_HALF_Z!=='undefined') ? ARENA_HALF_Z : 2.2;
+  var FLY = -0.85;
+  f.zone = f.zone || 'RING';
+  var sx = Math.sign(f.x)||1, sz = Math.sign(f.z)||1;
+  var _ix = f._lastMoveIx||0, _iz = f._lastMoveIz||0;
+  var vx = f.vx||0, vz = f.vz||0;
+  if (f.zone==='RING'){
+    f.zoneY = 0;
+    var atXEdge = Math.abs(f.x) >= AH-0.08;
+    var atZEdge = Math.abs(f.z) >= AHZ-0.08;
+    var pushingOut = (atXEdge&&((vx*sx>0.12)||(_ix*sx>0.18))) || (atZEdge&&((vz*sz>0.12)||(_iz*sz>0.18)));
+    if (pushingOut) f._zoneHold = (f._zoneHold||0)+dt;
+    else f._zoneHold = Math.max(0,(f._zoneHold||0)-dt*0.5);
+    if (f._zoneHold > 0.38){
+      var ap = f._apronPos();
+      f.zone='APRON'; f.apronSide=ap.side;
+      f.x=ap.x; f.z=ap.z; f._zoneHold=0;
+      try{ announce('APRON',null,0.6); }catch(e){}
+    }
+  } else if (f.zone==='APRON'){
+    f.zoneY = 0;
+    var side = f.apronSide||'X+';
+    var inn=false, out=false;
+    if (side==='X+'){ inn=(vx<-0.12)||(_ix<-0.18); out=(vx>0.12)||(_ix>0.18); }
+    else if (side==='X-'){ inn=(vx>0.12)||(_ix>0.18); out=(vx<-0.12)||(_ix<-0.18); }
+    else if (side==='Z+'){ inn=(vz<-0.12)||(_iz<-0.18); out=(vz>0.12)||(_iz>0.18); }
+    else { inn=(vz>0.12)||(_iz>0.18); out=(vz<-0.12)||(_iz<-0.18); }
+    if (inn){ f._zoneHold=(f._zoneHold||0)+dt; }
+    else if (out){ f._zoneHold=(f._zoneHold||0)-dt; }
+    else { f._zoneHold=(f._zoneHold||0)*0.92; }
+    if (f._zoneHold > 0.40){
+      if (side==='X+'){ f.x=AH-0.30; }
+      else if (side==='X-'){ f.x=-(AH-0.30); }
+      else if (side==='Z+'){ f.z=AHZ-0.30; }
+      else { f.z=-(AHZ-0.30); }
+      f.zone='RING'; f.apronSide=null; f._zoneHold=0;
+    } else if (f._zoneHold < -0.32){
+      if (side==='X+'){ f.x=AH+0.95; }
+      else if (side==='X-'){ f.x=-(AH+0.95); }
+      else if (side==='Z+'){ f.z=AHZ+0.95; }
+      else { f.z=-(AHZ+0.95); }
+      f.zone='FLOOR'; f.zoneY=FLY; f._zoneHold=0;
+      try{ f.hitKick={T:0.32,t:0.32,dx:0,mag:0.07,reg:'l'}; }catch(e){}
+      try{ announce('FLOOR',null,0.5); }catch(e){}
+    }
+  } else { // FLOOR
+    f.zoneY = FLY;
+    var nearX = Math.abs(f.x)>=AH+0.45 && Math.abs(f.x)<=AH+1.3 && Math.abs(f.z)<=AHZ+0.6;
+    var nearZ = Math.abs(f.z)>=AHZ+0.45 && Math.abs(f.z)<=AHZ+1.3 && Math.abs(f.x)<=AH+0.6;
+    var pushingIn = (nearX&&((vx*-Math.sign(f.x)>0.10)||(_ix*-Math.sign(f.x)>0.14))) ||
+                    (nearZ&&((vz*-Math.sign(f.z)>0.10)||(_iz*-Math.sign(f.z)>0.14)));
+    if (pushingIn) f._zoneHold=(f._zoneHold||0)+dt;
+    else f._zoneHold=Math.max(0,(f._zoneHold||0)-dt*0.4);
+    if (f._zoneHold > 0.35){
+      var ap2 = f._apronPos();
+      f.zone='APRON'; f.apronSide=ap2.side;
+      f.x=ap2.x; f.z=ap2.z; f.zoneY=0; f._zoneHold=0;
+      try{ announce('APRON',null,0.5); }catch(e){}
+    }
+  }
+  // Measured floor height on the FLOOR (see HYBRID_FLOOR_Y) — carrier and victim alike.
+  if (f.zone==='FLOOR') f.zoneY = HYBRID_FLOOR_Y;
+  // Victim zone sync: the victim's x/z already follows the carrier's chest anchor; the zone
+  // label + height follow here, so the victim is in the carrier's zone at the delivery.
+  var v = f.grabTarget;
+  if (v){ v.zone = f.zone; v.zoneY = (f.zone==='FLOOR') ? HYBRID_FLOOR_Y : f.zoneY; v.apronSide = f.apronSide; v._zoneHold = 0; }
+}
+
+(function installCarrySteering(){
+  if (typeof Fighter==='undefined' || !Fighter.prototype.updateZone || Fighter.prototype.updateZone.__hybridCarry) return;
+  var _orig = Fighter.prototype.updateZone;
+  Fighter.prototype.updateZone = function(dt){
+    // Stage-3 carrier with a live victim: zone transitions are allowed (the carry), victim follows.
+    if (this.grappling && this.grappleStage===3 && this.grabTarget && this.grabTarget.grabbedBy===this){
+      try{ carryZoneStep(this, dt); }catch(e){ return _orig.call(this, dt); }
+      return;
+    }
+    return _orig.call(this, dt);
+  };
+  Fighter.prototype.updateZone.__hybridCarry = true;
+})();
+
+// ---- 2. BLEND — 0.25 s crossfade on the hoist -> delivery boundary ----------------
+// poseDeliver (attacker) and _slamVictimKin (victim) are hard switches today: the last
+// hoist/carry J targets are replaced in one frame by the delivery pose. The wrapper snapshots
+// every J target BEFORE the original runs on the first frame of a delivery, then lerps each
+// target from the snapshot toward the delivery pose with a smoothstep over 0.25 s. Root position
+// and the throw path are NOT blended (the throw IS the motion). Detection is by stateTime
+// going backwards (a new delivery resets it) — no new state is invented.
+function _hybridBlendJoints(fighter, snap, w){
+  try{
+    for (var j in snap){
+      var J = fighter.J && fighter.J[j];
+      if (!J || !J.tgt) continue;
+      var s = snap[j];
+      J.tgt.x = s[0] + (J.tgt.x - s[0])*w;
+      J.tgt.y = s[1] + (J.tgt.y - s[1])*w;
+      J.tgt.z = s[2] + (J.tgt.z - s[2])*w;
+    }
+  }catch(e){}
+}
+function _hybridSnapshotJoints(fighter){
+  var snap = null;
+  try{
+    snap = {};
+    for (var j in fighter.J){
+      var J = fighter.J[j];
+      if (J && J.tgt) snap[j] = [J.tgt.x, J.tgt.y, J.tgt.z];
+    }
+  }catch(e){ snap = null; }
+  return snap;
+}
+function _hybridSmooth(w){ w = w<0?0:(w>1?1:w); return w*w*(3-2*w); }
+
+(function installDeliverBlend(){
+  if (typeof Fighter==='undefined' || !Fighter.prototype.poseDeliver || Fighter.prototype.poseDeliver.__hybridBlend) return;
+  var _orig = Fighter.prototype.poseDeliver;
+  Fighter.prototype.poseDeliver = function(dt){
+    var st = (typeof this.stateTime==='number') ? this.stateTime : 0;
+    var isNew = (this._blendStateT == null) || (st < this._blendStateT);
+    var snap = isNew ? _hybridSnapshotJoints(this) : null;
+    var r = _orig.call(this, dt);
+    if (snap && st < 0.25) _hybridBlendJoints(this, snap, _hybridSmooth(st/0.25));
+    this._blendStateT = st;
+    return r;
+  };
+  Fighter.prototype.poseDeliver.__hybridBlend = true;
+})();
+
+(function installVictimBlend(){
+  if (typeof Fighter==='undefined' || !Fighter.prototype._slamVictimKin || Fighter.prototype._slamVictimKin.__hybridBlend) return;
+  var _orig = Fighter.prototype._slamVictimKin;
+  Fighter.prototype._slamVictimKin = function(by, pos, f){
+    // The victim is `this`; the attacker is `by`. The delivery clock is the attacker's stateTime.
+    var bst = (by && typeof by.stateTime==='number') ? by.stateTime : 0;
+    var isNew = (this._blendVictimT == null) || (bst < this._blendVictimT);
+    var snap = isNew ? _hybridSnapshotJoints(this) : null;
+    var r = _orig.apply(this, arguments);
+    if (snap && bst < 0.25) _hybridBlendJoints(this, snap, _hybridSmooth(bst/0.25));
+    this._blendVictimT = bst;
+    return r;
+  };
+  Fighter.prototype._slamVictimKin.__hybridBlend = true;
+})();
+
+// ---- 4. BINDINGS — verify only, never write ------------------------------------------
+// The K26 brick owns the bindings (it runs after this block and binds the positions itself).
+// This block only verifies them. No retry interval: there is nothing to apply, and the
+// verifier runs on demand via status().
+window.BANNON_HYBRID_WIRING = {
+  VERSION: VERSION,
+  SURFACES: BANNON_HYBRID_SURFACES,
+  CARRY_CLIPS: BANNON_HYBRID_CARRY_CLIPS,
+  FLOOR_Y: HYBRID_FLOOR_Y,
+  sliceStudioClip: sliceStudioClip,
+  verifyCarryBindings: verifyCarryBindings,
+  // Test seam (harmless in production): the pure functions, for the Node harness.
+  _test: { carryZoneStep: carryZoneStep, sliceStudioClip: sliceStudioClip,
+           verifyCarryBindings: verifyCarryBindings,
+           smooth: _hybridSmooth, snapshot: _hybridSnapshotJoints, blend: _hybridBlendJoints },
+  status: function(){
+    return { version: VERSION, carry: verifyCarryBindings() };
+  }
+};
+})();
+</script>
+
+<script>
+// ============================================================================================
 // BANNON_PAIR_STAGING — 2K26 pair staging for the player (2026-11-25/26, clip-source-positions lane).
 //
 // Mars named the root cause of the bad placements: the STAGING IN BANNON'S OWN CODE. The pair
@@ -63378,344 +63716,6 @@ window.BANNON_PAIR_STAGING = {
   bodyScaleOf: bodyScaleOf, stagePair: stagePair, playStagedPair: playStagedPair,
   setActivePair: setActivePair, clearActivePair: clearActivePair,
   activePair: activePair, stagedReceiverSpot: stagedReceiverSpot, status: status
-};
-})();
-</script>
-
-<script>
-// ============================================================================================
-// BANNON_HYBRID_WIRING — forklift + 2K26 animations + carry-steering + blend + sine struggle,
-// wired into ONE working system (2026-11-26, hybrid-wiring lane).
-//
-// Base: PR #595 branch (clip-source-positions/staging-wired) — the staging wiring is underneath.
-// Mars's order (2026-11-26 05:49): wire it all together into a working system and show videos
-// proving it works. The forklift system is ALREADY BUILT (two sticks, craneLift/craneTwist, 4
-// grapple stages, delivery table, bridge, GLOCK spring, sine teeter, stamina/exhaustion) — this
-// block WIRES it to the 2K26 clips and to the carry, it does not rebuild it.
-//
-// WHAT THIS BLOCK DOES (stacking — layer on top, never replace or delete a Bannon system;
-// Bannon's own language throughout, no other game's terminology):
-//   1. CARRY-STEERING — a stage-3 carrier can walk the held opponent across RING -> APRON ->
-//      FLOOR (and back), the victim's zone following, so a suplex can be delivered onto any
-//      surface (turnbuckle, apron, barricade, steps, announce table, out of the ring). The
-//      live updateZone is the patchZone wrapper, whose grappling early-return blocked ALL zone
-//      transitions while grappling. This wrapper runs the same patchZone rules for a stage-3
-//      carrier only, and syncs the victim. Everything else calls the original.
-//   2. BLEND — a 0.25 s crossfade on the hoist -> delivery boundary (attacker poseDeliver +
-//      victim _slamVictimKin), replacing the hard switch. Root/throw path is NOT blended.
-//   3. SINE STRUGGLE — apex §2.4 steps 1-3 are SURGICAL EDITS in poseGrab's teeter block
-//      (not in this block): S is apex-gated and driven by the victim's resistance; the
-//      beat-timed near-drop is back as a visual, not a verdict.
-//   4. CARRY-CLIP BINDINGS — the K26 brick ALREADY binds the four carry moves (phase-sliced,
-//      correct motions + hashes — verified against the measured offsets below). This block does
-//      NOT set .mocap bindings and does NOT overwrite the K26 brick's. What it adds is the
-//      MEASURED phase offsets (lift/apex/impact, from the source FK) — ground truth for
-//      verifying the K26 system's own slice points — plus a read-only verifier that reports,
-//      per move, whether the K26 binding exists and whether its clip has actually landed in
-//      STUDIO.clips. If a clip has not landed, the position plays procedurally (current
-//      behaviour, unchanged); landing the clips is the moveset-preview lane's attachment
-//      (Stage 1/2) — this lane does not write a converter.
-//
-// OPEN QUESTION (Mars's call, NOT resolved here): the stage-3 APEX STEER block feeds movement
-// fwd/strafe DIRECTLY into craneLift/craneTwist — direct arc control, more than "inertia and
-// physics". Mars ruled KEEP (movement steers the HOLD while carrying; the forklift stick owns
-// the ARC). Whether the direct feed matches that ruling is his call. This block does NOT
-// touch it.
-// ============================================================================================
-(function(){
-'use strict';
-if (typeof window==='undefined') return;
-if (window.BANNON_HYBRID_WIRING) return;   // idempotent — never double-install
-
-var VERSION = '1.0.0';
-// Measured 2K26 ringside floor (staging lane, 2K26 ring GLB). The engine's ZONE_Y.FLOOR is
-// -0.85 — 21.7 cm off. The carry path uses the measured value for carrier + victim on the
-// floor; the engine's global ZONE_Y.FLOOR is left alone for everything else.
-var HYBRID_FLOOR_Y = -1.067;
-
-// ---- Surfaces (from 2k26-staging.json's 12 surfaces + the staging lane's ring measurements).
-// groundY is the surface height; table/steps/ladder placement is UNMEASURED (staging lane's
-// honest gap) and marked so — do not treat those entries as measured positions.
-var BANNON_HYBRID_SURFACES = {
-  mat_center:      {zone:'RING',  groundY:0,       note:'ring mat centre'},
-  ropes_band:      {zone:'RING',  groundY:0,       note:'inside the ropes'},
-  corners:         {zone:'RING',  groundY:0,       note:'ring corners'},
-  turnbuckle_pads: {zone:'RING',  groundY:0,       note:'turnbuckle pads (delivery target)'},
-  apron:           {zone:'APRON', groundY:0,       note:'ring apron'},
-  ringside_floor:  {zone:'FLOOR', groundY:-1.067,  note:'measured 2K26 ringside floor'},
-  barricade:       {zone:'FLOOR', groundY:-1.067,  note:'ringside barricade loop'},
-  announce_tables: {zone:'FLOOR', groundY:-1.067,  note:'announce table (table top UNMEASURED)'},
-  ring_post:       {zone:'RING',  groundY:0,       note:'ring post'},
-  entrance_ramp:   {zone:'FLOOR', groundY:-1.067,  note:'entrance ramp (slope UNMEASURED)'},
-  ring_steps:      {zone:'FLOOR', groundY:-1.067,  note:'steel steps (placement UNMEASURED)'},
-  ladder:          {zone:'RING',  groundY:0,       note:'ladder (geometry UNMEASURED)'}
-};
-
-// ---- The four carry moves. Names from the FILES (map + naming table). The K26 brick
-// (BANNON_K26_COMBAT) already binds each one — phase-sliced — to a position/variant:
-//   SUPLEX_11 (variant of VERTICAL_SUPLEX), POWERBOMB_3 (variant of POWERBOMB),
-//   CHOKESLAM_4 (variant of CHOKESLAM), BACK_SUPLEX (base position, German Suplex 7).
-// The liftKey/deliverKey/vLiftKey/vDeliverKey below are the K26 brick's own keys (verified:
-// the motion ids + 8-char hashes match the measured clips exactly). The lift/deliver offsets
-// are measured from the source FK (retargeted clip, receiver root Y over time) — ground truth
-// for the K26 system's slice points. CARRY is unbound in the K26 system too (the GLOCK hold +
-// sine teeter ARE the carry).
-// NOTE — the BASE positions play DIFFERENT moves by the K26 brick's design (not this lane's
-// choice, and not overwritten here): VERTICAL_SUPLEX -> 4022 (2K26 Suplex 8, barricade),
-// POWERBOMB -> 50079 (Powerbomb 9), CHOKESLAM -> 50199. The four moves below are the carry
-// moves from the apex lane; three live on variant positions, one (German Suplex 7) on its base.
-var BANNON_HYBRID_CARRY_CLIPS = {
-  SUPLEX_11: { move:'2K26 Suplex 11', motion:11752, base:'VERTICAL_SUPLEX',
-    liftKey:'K26_11752_ATK_LIFT_E8F92FF7', deliverKey:'K26_11752_ATK_DLV_E8F92FF7',
-    vLiftKey:'K26_11752_VIC_LIFT_489163EE', vDeliverKey:'K26_11752_VIC_DLV_489163EE',
-    lift:[0.481,0.531], deliver:[0.531,0.655] },
-  BACK_SUPLEX: { move:'2K26 German Suplex 7', motion:15409, base:'BACK_SUPLEX',
-    liftKey:'K26_15409_ATK_LIFT_05F95E44', deliverKey:'K26_15409_ATK_DLV_05F95E44',
-    vLiftKey:'K26_15409_VIC_LIFT_50681A2C', vDeliverKey:'K26_15409_VIC_DLV_50681A2C',
-    lift:[0.536,0.575], deliver:[0.575,0.690] },
-  POWERBOMB_3: { move:'2K26 Powerbomb 3', motion:50005, base:'POWERBOMB',
-    liftKey:'K26_50005_ATK_LIFT_3F0EEAFD', deliverKey:'K26_50005_ATK_DLV_3F0EEAFD',
-    vLiftKey:'K26_50005_VIC_LIFT_89E4FEF5', vDeliverKey:'K26_50005_VIC_DLV_89E4FEF5',
-    lift:[0.321,0.596], deliver:[0.596,0.722] },
-  CHOKESLAM_4: { move:'2K26 Chokeslam 4', motion:50552, base:'CHOKESLAM',
-    liftKey:'K26_50552_ATK_LIFT_4535B296', deliverKey:'K26_50552_ATK_DLV_4535B296',
-    vLiftKey:'K26_50552_VIC_LIFT_E59CFE9E', vDeliverKey:'K26_50552_VIC_DLV_E59CFE9E',
-    lift:[0.707,0.769], deliver:[0.769,0.901] }
-};
-
-// ---- Clip slicing (a runtime WINDOW over an already-converted studio clip, not a conversion).
-// A studio clip is {keys:[{t,pose,bones?,morphs?}], dur}. sliceStudioClip returns a new studio
-// clip covering phase [a,b] of the original, re-timed to [0, dur']. The existing stage readers
-// (poseGrab / poseDeliver / poseGrabbed) play it unchanged — no reader edits needed. Boundary
-// keys are carried in so the slice interpolates cleanly at its edges (samplePose clamps).
-function sliceStudioClip(clip, a, b){
-  try{
-    if (!clip || !clip.keys || !clip.keys.length) return null;
-    var dur = clip.dur || 1;
-    var t0 = a*dur, t1 = b*dur;
-    var nd = t1 - t0;
-    if (nd < 0.05) return null;
-    var ks = clip.keys, out = [], i, k;
-    var before = null, after = null;
-    for (i=0;i<ks.length;i++){ k=ks[i];
-      if (k.t < t0 - 1e-6){ before = k; continue; }
-      if (k.t > t1 + 1e-6){ after = k; break; }
-      out.push({t:Math.max(0, k.t - t0), pose:k.pose, bones:k.bones, morphs:k.morphs});
-    }
-    if (!out.length){
-      // No key inside the range (narrow range + coarse keys): the slice is still defined —
-      // the pose at t0 is the nearest key before it, at t1 the nearest key after it.
-      if (before && after) out.push({t:0, pose:before.pose, bones:before.bones, morphs:before.morphs},
-                                    {t:nd, pose:after.pose, bones:after.bones, morphs:after.morphs});
-      else return null;
-    }
-    if (before && out[0].t > 0) out.unshift({t:0, pose:before.pose, bones:before.bones, morphs:before.morphs});
-    if (after && out[out.length-1].t < nd) out.push({t:nd, pose:after.pose, bones:after.bones, morphs:after.morphs});
-    return {keys:out, dur:nd};
-  }catch(e){ return null; }
-}
-
-// ---- Verifier (READ-ONLY — it never writes a binding). For each carry move, report
-// whether the K26 brick's binding exists on the position/variant AND whether its clip has
-// actually landed in STUDIO.clips. States: 'live' (bound + clip landed), 'clip-not-landed'
-// (bound but the clip is not in STUDIO.clips — the moveset lane's attachment gap; the
-// position plays procedurally), 'no-binding' (the K26 brick did not bind it). The clip check
-// also consults the CLIPS2K26 cache when it exists (a clip the brick has validated but not
-// yet placed in STUDIO.clips counts as 'cached', not 'live').
-function verifyCarryBindings(){
-  var out = {};
-  try{
-    for (var pos in BANNON_HYBRID_CARRY_CLIPS){
-      var e = BANNON_HYBRID_CARRY_CLIPS[pos];
-      var GP = (typeof GRAPPLE_POSITIONS!=='undefined') ? GRAPPLE_POSITIONS[pos] : null;
-      var bound = !!(GP && GP.mocap && GP.mocap.DELIVER);
-      var clipOk = false;
-      try{
-        if (typeof STUDIO!=='undefined' && STUDIO.clips){
-          clipOk = !!(STUDIO.clips[e.deliverKey] && STUDIO.clips[e.liftKey]);
-        }
-      }catch(err){}
-      var state = !bound ? 'no-binding' : (!clipOk ? 'clip-not-landed' : 'live');
-      out[pos] = { move:e.move, bound:bound, clipLanded:clipOk, state:state };
-    }
-  }catch(err){}
-  return out;
-}
-
-// ---- 1. CARRY-STEERING -----------------------------------------------------------
-// The live updateZone is the patchZone wrapper: it captures the original but never calls it,
-// and its guard (`this.grappling||...`) blocks ALL zone transitions while grappling. The
-// carrier can walk (move2D's carry branch, speed 1.5) but can never change zones — that is the
-// missing piece behind the __025 walk-out and the Suplex 8 foot-position question.
-// carryZoneStep is the patchZone rules VERBATIM (same _zoneHold thresholds, same ARENA_HALF /
-// _apronPos), run for a stage-3 carrier only, plus the victim sync. The victim's x/z already
-// follows the carrier's chest anchor (poseGrabbed); this syncs the victim's zone/zoneY/
-// apronSide so the victim is IN the carrier's zone when the delivery lands them there.
-function carryZoneStep(f, dt){
-  var AH = (typeof ARENA_HALF!=='undefined') ? ARENA_HALF : 3.2;
-  var AHZ = (typeof ARENA_HALF_Z!=='undefined') ? ARENA_HALF_Z : 2.2;
-  var FLY = -0.85;
-  f.zone = f.zone || 'RING';
-  var sx = Math.sign(f.x)||1, sz = Math.sign(f.z)||1;
-  var _ix = f._lastMoveIx||0, _iz = f._lastMoveIz||0;
-  var vx = f.vx||0, vz = f.vz||0;
-  if (f.zone==='RING'){
-    f.zoneY = 0;
-    var atXEdge = Math.abs(f.x) >= AH-0.08;
-    var atZEdge = Math.abs(f.z) >= AHZ-0.08;
-    var pushingOut = (atXEdge&&((vx*sx>0.12)||(_ix*sx>0.18))) || (atZEdge&&((vz*sz>0.12)||(_iz*sz>0.18)));
-    if (pushingOut) f._zoneHold = (f._zoneHold||0)+dt;
-    else f._zoneHold = Math.max(0,(f._zoneHold||0)-dt*0.5);
-    if (f._zoneHold > 0.38){
-      var ap = f._apronPos();
-      f.zone='APRON'; f.apronSide=ap.side;
-      f.x=ap.x; f.z=ap.z; f._zoneHold=0;
-      try{ announce('APRON',null,0.6); }catch(e){}
-    }
-  } else if (f.zone==='APRON'){
-    f.zoneY = 0;
-    var side = f.apronSide||'X+';
-    var inn=false, out=false;
-    if (side==='X+'){ inn=(vx<-0.12)||(_ix<-0.18); out=(vx>0.12)||(_ix>0.18); }
-    else if (side==='X-'){ inn=(vx>0.12)||(_ix>0.18); out=(vx<-0.12)||(_ix<-0.18); }
-    else if (side==='Z+'){ inn=(vz<-0.12)||(_iz<-0.18); out=(vz>0.12)||(_iz>0.18); }
-    else { inn=(vz>0.12)||(_iz>0.18); out=(vz<-0.12)||(_iz<-0.18); }
-    if (inn){ f._zoneHold=(f._zoneHold||0)+dt; }
-    else if (out){ f._zoneHold=(f._zoneHold||0)-dt; }
-    else { f._zoneHold=(f._zoneHold||0)*0.92; }
-    if (f._zoneHold > 0.40){
-      if (side==='X+'){ f.x=AH-0.30; }
-      else if (side==='X-'){ f.x=-(AH-0.30); }
-      else if (side==='Z+'){ f.z=AHZ-0.30; }
-      else { f.z=-(AHZ-0.30); }
-      f.zone='RING'; f.apronSide=null; f._zoneHold=0;
-    } else if (f._zoneHold < -0.32){
-      if (side==='X+'){ f.x=AH+0.95; }
-      else if (side==='X-'){ f.x=-(AH+0.95); }
-      else if (side==='Z+'){ f.z=AHZ+0.95; }
-      else { f.z=-(AHZ+0.95); }
-      f.zone='FLOOR'; f.zoneY=FLY; f._zoneHold=0;
-      try{ f.hitKick={T:0.32,t:0.32,dx:0,mag:0.07,reg:'l'}; }catch(e){}
-      try{ announce('FLOOR',null,0.5); }catch(e){}
-    }
-  } else { // FLOOR
-    f.zoneY = FLY;
-    var nearX = Math.abs(f.x)>=AH+0.45 && Math.abs(f.x)<=AH+1.3 && Math.abs(f.z)<=AHZ+0.6;
-    var nearZ = Math.abs(f.z)>=AHZ+0.45 && Math.abs(f.z)<=AHZ+1.3 && Math.abs(f.x)<=AH+0.6;
-    var pushingIn = (nearX&&((vx*-Math.sign(f.x)>0.10)||(_ix*-Math.sign(f.x)>0.14))) ||
-                    (nearZ&&((vz*-Math.sign(f.z)>0.10)||(_iz*-Math.sign(f.z)>0.14)));
-    if (pushingIn) f._zoneHold=(f._zoneHold||0)+dt;
-    else f._zoneHold=Math.max(0,(f._zoneHold||0)-dt*0.4);
-    if (f._zoneHold > 0.35){
-      var ap2 = f._apronPos();
-      f.zone='APRON'; f.apronSide=ap2.side;
-      f.x=ap2.x; f.z=ap2.z; f.zoneY=0; f._zoneHold=0;
-      try{ announce('APRON',null,0.5); }catch(e){}
-    }
-  }
-  // Measured floor height on the FLOOR (see HYBRID_FLOOR_Y) — carrier and victim alike.
-  if (f.zone==='FLOOR') f.zoneY = HYBRID_FLOOR_Y;
-  // Victim zone sync: the victim's x/z already follows the carrier's chest anchor; the zone
-  // label + height follow here, so the victim is in the carrier's zone at the delivery.
-  var v = f.grabTarget;
-  if (v){ v.zone = f.zone; v.zoneY = (f.zone==='FLOOR') ? HYBRID_FLOOR_Y : f.zoneY; v.apronSide = f.apronSide; v._zoneHold = 0; }
-}
-
-(function installCarrySteering(){
-  if (typeof Fighter==='undefined' || !Fighter.prototype.updateZone || Fighter.prototype.updateZone.__hybridCarry) return;
-  var _orig = Fighter.prototype.updateZone;
-  Fighter.prototype.updateZone = function(dt){
-    // Stage-3 carrier with a live victim: zone transitions are allowed (the carry), victim follows.
-    if (this.grappling && this.grappleStage===3 && this.grabTarget && this.grabTarget.grabbedBy===this){
-      try{ carryZoneStep(this, dt); }catch(e){ return _orig.call(this, dt); }
-      return;
-    }
-    return _orig.call(this, dt);
-  };
-  Fighter.prototype.updateZone.__hybridCarry = true;
-})();
-
-// ---- 2. BLEND — 0.25 s crossfade on the hoist -> delivery boundary ----------------
-// poseDeliver (attacker) and _slamVictimKin (victim) are hard switches today: the last
-// hoist/carry J targets are replaced in one frame by the delivery pose. The wrapper snapshots
-// every J target BEFORE the original runs on the first frame of a delivery, then lerps each
-// target from the snapshot toward the delivery pose with a smoothstep over 0.25 s. Root position
-// and the throw path are NOT blended (the throw IS the motion). Detection is by stateTime
-// going backwards (a new delivery resets it) — no new state is invented.
-function _hybridBlendJoints(fighter, snap, w){
-  try{
-    for (var j in snap){
-      var J = fighter.J && fighter.J[j];
-      if (!J || !J.tgt) continue;
-      var s = snap[j];
-      J.tgt.x = s[0] + (J.tgt.x - s[0])*w;
-      J.tgt.y = s[1] + (J.tgt.y - s[1])*w;
-      J.tgt.z = s[2] + (J.tgt.z - s[2])*w;
-    }
-  }catch(e){}
-}
-function _hybridSnapshotJoints(fighter){
-  var snap = null;
-  try{
-    snap = {};
-    for (var j in fighter.J){
-      var J = fighter.J[j];
-      if (J && J.tgt) snap[j] = [J.tgt.x, J.tgt.y, J.tgt.z];
-    }
-  }catch(e){ snap = null; }
-  return snap;
-}
-function _hybridSmooth(w){ w = w<0?0:(w>1?1:w); return w*w*(3-2*w); }
-
-(function installDeliverBlend(){
-  if (typeof Fighter==='undefined' || !Fighter.prototype.poseDeliver || Fighter.prototype.poseDeliver.__hybridBlend) return;
-  var _orig = Fighter.prototype.poseDeliver;
-  Fighter.prototype.poseDeliver = function(dt){
-    var st = (typeof this.stateTime==='number') ? this.stateTime : 0;
-    var isNew = (this._blendStateT == null) || (st < this._blendStateT);
-    var snap = isNew ? _hybridSnapshotJoints(this) : null;
-    var r = _orig.call(this, dt);
-    if (snap && st < 0.25) _hybridBlendJoints(this, snap, _hybridSmooth(st/0.25));
-    this._blendStateT = st;
-    return r;
-  };
-  Fighter.prototype.poseDeliver.__hybridBlend = true;
-})();
-
-(function installVictimBlend(){
-  if (typeof Fighter==='undefined' || !Fighter.prototype._slamVictimKin || Fighter.prototype._slamVictimKin.__hybridBlend) return;
-  var _orig = Fighter.prototype._slamVictimKin;
-  Fighter.prototype._slamVictimKin = function(by, pos, f){
-    // The victim is `this`; the attacker is `by`. The delivery clock is the attacker's stateTime.
-    var bst = (by && typeof by.stateTime==='number') ? by.stateTime : 0;
-    var isNew = (this._blendVictimT == null) || (bst < this._blendVictimT);
-    var snap = isNew ? _hybridSnapshotJoints(this) : null;
-    var r = _orig.apply(this, arguments);
-    if (snap && bst < 0.25) _hybridBlendJoints(this, snap, _hybridSmooth(bst/0.25));
-    this._blendVictimT = bst;
-    return r;
-  };
-  Fighter.prototype._slamVictimKin.__hybridBlend = true;
-})();
-
-// ---- 4. BINDINGS — verify only, never write ------------------------------------------
-// The K26 brick owns the bindings (it runs after this block and binds the positions itself).
-// This block only verifies them. No retry interval: there is nothing to apply, and the
-// verifier runs on demand via status().
-window.BANNON_HYBRID_WIRING = {
-  VERSION: VERSION,
-  SURFACES: BANNON_HYBRID_SURFACES,
-  CARRY_CLIPS: BANNON_HYBRID_CARRY_CLIPS,
-  FLOOR_Y: HYBRID_FLOOR_Y,
-  sliceStudioClip: sliceStudioClip,
-  verifyCarryBindings: verifyCarryBindings,
-  // Test seam (harmless in production): the pure functions, for the Node harness.
-  _test: { carryZoneStep: carryZoneStep, sliceStudioClip: sliceStudioClip,
-           verifyCarryBindings: verifyCarryBindings,
-           smooth: _hybridSmooth, snapshot: _hybridSnapshotJoints, blend: _hybridBlendJoints },
-  status: function(){
-    return { version: VERSION, carry: verifyCarryBindings() };
-  }
 };
 })();
 </script>
@@ -64987,7 +64987,7 @@ window.BANNON_HYBRID_WIRING = {
    metres up the aisle and drop him thirty metres in the air. So the walk is rebuilt here in the
    engine's own units, off the arena's REAL geometry: buildArenaStage puts the stage at
    z = -(HZ + 8.5) with a ramp running from it to the ring, and ZONE_Y already defines RING 0 /
-   APRON 0 / FLOOR -1.0668.
+   APRON 0 / FLOOR -0.85.
 
    THE VICTORY HALF IS NOT BROKEN, and saying so matters more than shipping a fix. Measured:
    declareWinner fired 5 times, endRound once, endMatch zero, winnerMenu never shown -- which LOOKS
@@ -65012,7 +65012,7 @@ window.BANNON_HYBRID_WIRING = {
   }
   function fighters_(){ var f = grab('fighters'); return (f && f.length) ? f : []; }
   function HZ(){ var v = grab('ARENA_HALF_Z'); return (typeof v === 'number' && v > 0) ? v : 2.2; }
-  function zoneY(k){ try{ return (window.ZONE_Y && window.ZONE_Y[k] != null) ? window.ZONE_Y[k] : (k==='FLOOR'?-1.0668:0); }catch(e){ return 0; } }
+  function zoneY(k){ try{ return (window.ZONE_Y && window.ZONE_Y[k] != null) ? window.ZONE_Y[k] : (k==='FLOOR'?-0.85:0); }catch(e){ return 0; } }
 
   // the arena's own stage position, so the walk starts where the ramp actually is
   function stageZ(){ return -(HZ() + 8.5); }
@@ -65660,15 +65660,7 @@ window.BANNON_HYBRID_WIRING = {
         // the runaway actually lives.
         if (jb.vel){ jb.vel.x = 0; jb.vel.y = 0; jb.vel.z = 0; }
         if (jb.prev){ jb.prev.x = jb.pos.x; jb.prev.y = jb.pos.y; jb.prev.z = jb.pos.z; }
-        // P2 A6: never rein in the HEAD's target. The head target is re-set by the pose
-        // every frame; clamping it onto a sphere around the parent's CURRENT pos drags
-        // the pose down whenever the neck pos lags (the neck was never posed, so it lagged
-        // by ~0.5 m and the head target was clamped 1.60 -> ~1.10 every frame — the A6
-        // fold, proven live by p2_a6_head_probe.cjs). The POS clamp above stays for every
-        // bone including the head: the rendered head still cannot stretch away from the
-        // neck, and a runaway target self-corrects on the next frame because the pose
-        // re-sets it. Only the target re-in is skipped, and only for the head.
-        if (jb.tgt && b !== 'head'){
+        if (jb.tgt){
           var tx = jb.tgt.x - ja.pos.x, ty = jb.tgt.y - ja.pos.y, tz = jb.tgt.z - ja.pos.z;
           var td = Math.sqrt(tx*tx + ty*ty + tz*tz);
           if (td > L * TOL && td > 1e-6){
@@ -65895,7 +65887,7 @@ window.BANNON_HYBRID_WIRING = {
    and floor to apron and floor to ring and climbing to top rope styles like WWE games."
 
    WHAT IT DOES TODAY, measured: a zone change is a PURE Y LERP on root.position.y. `_smoothZoneY`
-   eases between ZONE_Y.RING 0 and ZONE_Y.FLOOR -1.0668 at 8/s down and 6/s up, and that is the whole
+   eases between ZONE_Y.RING 0 and ZONE_Y.FLOOR -0.85 at 8/s down and 6/s up, and that is the whole
    transition. The body holds whatever pose it already had and GLIDES, like a lift. Nobody ducks
    through the ropes, nobody drops off the apron, nobody slides back in. The earlier fix in this
    area was about the FLOOR height being wrong (the waist-deep clip) -- it made the glide correct,
@@ -65932,7 +65924,7 @@ window.BANNON_HYBRID_WIRING = {
   var ST = { started:0, completed:0, byRoute:{}, byStyle:{}, clipUsed:0, lastPhase:null };
 
   function lex(n){ try{ return (new Function('try{ return typeof '+n+'!=="undefined"?'+n+':null; }catch(e){ return null; }'))(); }catch(e){ return null; } }
-  function zoneY(k){ try{ return (window.ZONE_Y && window.ZONE_Y[k] != null) ? window.ZONE_Y[k] : (k==='FLOOR'?-1.0668:0); }catch(e){ return 0; } }
+  function zoneY(k){ try{ return (window.ZONE_Y && window.ZONE_Y[k] != null) ? window.ZONE_Y[k] : (k==='FLOOR'?-0.85:0); }catch(e){ return 0; } }
   function floorY(){ try{ var R = lex('RING'); return (R && R.floorY != null) ? R.floorY : 0; }catch(e){ return 0; } }
 
   // phase = [name, seconds, heightFraction(0..1 of the way to the destination), lean]
@@ -68302,7 +68294,7 @@ window.BANNON_HYBRID_WIRING = {
       // and 2.5 m behind the stage deck so the walker does not spawn inside him either.
       if (on){ if (!f.__seqHold){ f.__seqHold = { x:f.x, z:f.z, zone:f.zone, zoneY:f.zoneY, ent:!!f._entering }; }
                f.x = 0; f.z = ((window.BANNON_WALKOUT && window.BANNON_WALKOUT.stageZ) ? window.BANNON_WALKOUT.stageZ() : -9) - 2.5;
-               f.zone = 'FLOOR'; f.zoneY = (window.ZONE_Y && window.ZONE_Y.FLOOR != null) ? window.ZONE_Y.FLOOR : -1.0668;
+               f.zone = 'FLOOR'; f.zoneY = (window.ZONE_Y && window.ZONE_Y.FLOOR != null) ? window.ZONE_Y.FLOOR : -0.85;
                f._entering = true; }
       else if (f.__seqHold){ var H0 = f.__seqHold; f.x = H0.x; f.z = H0.z;
                if (H0.zone){ f.zone = H0.zone; f.zoneY = H0.zoneY; } f._entering = H0.ent; f.__seqHold = null; }
@@ -70675,7 +70667,7 @@ window.BANNON_HYBRID_WIRING = {
       var hx = (typeof ARENA_HALF   !== 'undefined') ? ARENA_HALF   : 3.2;
       var hz = (typeof ARENA_HALF_Z !== 'undefined') ? ARENA_HALF_Z : 2.2;
       return Math.abs(f.x) <= hx + 0.25 && Math.abs(f.z) <= hz + 0.25 &&
-             (typeof f.y !== 'number' || f.y > -0.4);      // -1.0668 is the FLOOR zone, i.e. outside
+             (typeof f.y !== 'number' || f.y > -0.4);      // -0.85 is the FLOOR zone, i.e. outside
     }catch(e){ return false; }
   }
   function ringReady(){

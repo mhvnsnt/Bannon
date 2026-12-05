@@ -352,7 +352,7 @@ window.BANNON_RULES = (function(){
         });
     }
     
-    if(window.addEvent) window.addEvent(`BAH GAWD! ${intruder} is running down to the ring!`, 'interference');
+    if(window.addEvent) window.addEvent(`BAH GAWD! $${intruder} is running down to the ring!`, 'interference');
     return intruder;
   }
   
@@ -375,11 +375,11 @@ window.BANNON_PROMOS = (function(){
   
   function generateInRingPromo(speaker, target) {
     const theme = PROMO_THEMES[Math.floor(Math.random() * PROMO_THEMES.length)];
-    let promoScript = `${speaker}: "${theme.text}"`;
+    let promoScript = `$${speaker}: "$${theme.text}"`;
     
     if(target) {
         promoScript += `
-${target} stares a hole through ${speaker}...`;
+$${target} stares a hole through $${speaker}...`;
     }
     
     // Impact on momentum
@@ -436,7 +436,7 @@ window.BANNON_ITEMS = (function(){
       w.durability--;
       if(w.durability <= 0) {
         attacker.heldWeapon = null; // Weapon breaks
-        if(window.addEvent) window.addEvent(`The ${w.type} shattered on impact!`, 'items');
+        if(window.addEvent) window.addEvent(`The $${w.type} shattered on impact!`, 'items');
       }
       return true;
     }
@@ -504,7 +504,7 @@ window.BANNON_ENTRANCES = (function(){
     fighter.state = 'entrance_stage';
     fighter.z = -500; // Deep in the aisle
     fighter.x = 0;
-    if(window.addEvent) window.addEvent(`${fighter.name} steps through the curtain!`, 'entrance');
+    if(window.addEvent) window.addEvent(`$${fighter.name} steps through the curtain!`, 'entrance');
   }
   
   function updateEntrance(fighter) {
@@ -524,14 +524,14 @@ window.BANNON_ENTRANCES = (function(){
         fighter.y = 0; // Step into ring
         if(fighter.z >= 0) {
            fighter.state = 'idle';
-           if(window.addEvent) window.addEvent(`${fighter.name} is ready for action!`, 'entrance');
+           if(window.addEvent) window.addEvent(`$${fighter.name} is ready for action!`, 'entrance');
         }
     }
   }
   
   function triggerPyro(fighter) {
     if(fighter.state !== 'entrance_stage') return;
-    if(window.addEvent) window.addEvent(`BOOM! Pyro goes off for ${fighter.name}!`, 'pyro');
+    if(window.addEvent) window.addEvent(`BOOM! Pyro goes off for $${fighter.name}!`, 'pyro');
   }
 
   return {
@@ -928,7 +928,7 @@ window.BANNON_ITEMS = (function(){
       w.durability--;
       if(w.durability <= 0) {
         attacker.heldWeapon = null; // Weapon breaks
-        if(window.addEvent) window.addEvent(`The ${w.type} shattered on impact!`, 'items');
+        if(window.addEvent) window.addEvent(`The $${w.type} shattered on impact!`, 'items');
       }
       return true;
     }
@@ -1159,7 +1159,7 @@ window.BANNON_RPG = (function(){
     if (p.xp >= p.level * 1000) {
       p.level++;
       p.xp = 0;
-      if (window.addEvent) window.addEvent(`${name} has leveled up to Level ${p.level}!`, 'rpg');
+      if (window.addEvent) window.addEvent(`$${name} has leveled up to Level $${p.level}!`, 'rpg');
     }
     if (window.UNI) window.UNI().save(window.UNI().get());
   }
@@ -1178,7 +1178,7 @@ window.BANNON_RPG = (function(){
     if (currentQuest.id === 4 && eventType === 'world_title_win') completed = true;
     
     if (completed) {
-      if (window.addEvent) window.addEvent(`DAEMON QUEST COMPLETED: ${currentQuest.title}`, 'rpg');
+      if (window.addEvent) window.addEvent(`DAEMON QUEST COMPLETED: $${currentQuest.title}`, 'rpg');
       p.questProgress++;
       if (window.UNI) window.UNI().save(window.UNI().get());
     }
@@ -1443,7 +1443,7 @@ window.BANNON_TRAINING_MINIGAMES = (function(){
   function start(id, playerFighter) {
     activeMinigame = id;
     score = 0;
-    if (window.addEvent) window.addEvent(`Started Training: ${id.toUpperCase()}`, 'training');
+    if (window.addEvent) window.addEvent(`Started Training: $${id.toUpperCase()}`, 'training');
     
     if (id === 'weightlifting') {
       // Spawn barbell prop in front of player
@@ -1462,7 +1462,7 @@ window.BANNON_TRAINING_MINIGAMES = (function(){
     if (!activeMinigame) return;
     score++;
     if (score % 5 === 0) {
-      if (window.addEvent) window.addEvent(`Good rep! Score: ${score}`, 'training');
+      if (window.addEvent) window.addEvent(`Good rep! Score: $${score}`, 'training');
     }
     if (score >= 20) {
       if (window.addEvent) window.addEvent(`Training Complete! Built +2 Stats.`, 'training');
@@ -1507,7 +1507,7 @@ window.BANNON_SETTINGS_MENU = (function(){
     save();
     // MATCH MUSIC toggle is owned by the jukebox (it persists + applies live) — mirror it there.
     if (key==='matchMusic') { try{ if(window.BANNON_JUKEBOX && window.BANNON_JUKEBOX.setMatchMusic) window.BANNON_JUKEBOX.setMatchMusic(currentSettings.matchMusic); }catch(e){} }
-    if (window.addEvent) window.addEvent(`Setting ${key} changed to ${currentSettings[key]}`, 'settings');
+    if (window.addEvent) window.addEvent(`Setting $${key} changed to $${currentSettings[key]}`, 'settings');
   }
 
   load();
@@ -1612,7 +1612,7 @@ window.BANNON_WORLD_UPGRADES = (function(){
       fighters.forEach(f => {
         if (f.running && Math.random() < 0.002) {
           if (typeof applyDamage === 'function') applyDamage(f, 5, null, {power: 20, height: 'LOW', traj: 'DOWN', limb: 'SLIP', name: 'SLIPPED'}, true);
-          if (window.addEvent) window.addEvent(`${f.name || 'Someone'} slipped on the polished floor!`, 'hazard');
+          if (window.addEvent) window.addEvent(`$${f.name || 'Someone'} slipped on the polished floor!`, 'hazard');
         }
       });
     }
@@ -1645,7 +1645,7 @@ window.BANNON_WORLD_UPGRADES = (function(){
 window.BANNON_GODWITHIN_OPEN_WORLD = (function(){
   function initiateBrawl(targetFighter) {
     if (!targetFighter) return;
-    if (window.addEvent) window.addEvent(`A brawl breaks out in the ${window.CURRENT_ENV || 'area'}!`, 'godwithin');
+    if (window.addEvent) window.addEvent(`A brawl breaks out in the $${window.CURRENT_ENV || 'area'}!`, 'godwithin');
     
     // Unlock the physics loop to allow striking immediately (if it was locked in menu mode)
     window.matchActive = true;
@@ -1668,7 +1668,7 @@ window.BANNON_GODWITHIN_OPEN_WORLD = (function(){
       `This place will eat you alive if you show weakness.`
     ];
     const line = lines[Math.floor(Math.random() * lines.length)];
-    if (window.addEvent) window.addEvent(`${name}: "${line}"`, 'dialogue');
+    if (window.addEvent) window.addEvent(`$${name}: "$${line}"`, 'dialogue');
     
     // Grant tiny RPG xp for interacting
     if (window.BANNON_RPG) window.BANNON_RPG.grantXP(window.CAREER_ME || 'BANNON', 10);
@@ -2578,13 +2578,13 @@ window.BANNON_MDICKIE_LEGACY_MODULE = (function(){
   function triggerCourt(fighterName, charge) {
     if (window.addEvent) {
       window.addEvent(`⚖️ THE COURT OF BANNON ⚖️`, 'system');
-      window.addEvent(`${fighterName} has been charged with: ${charge}.`, 'system');
+      window.addEvent(`$${fighterName} has been charged with: $${charge}.`, 'system');
       
       const verdict = Math.random() > 0.5 ? 'GUILTY' : 'NOT GUILTY';
-      window.addEvent(`The verdict is in... ${verdict}!`, 'system');
+      window.addEvent(`The verdict is in... $${verdict}!`, 'system');
       
       if (verdict === 'GUILTY') {
-         window.addEvent(`${fighterName} has been sentenced to the Supermax Block!`, 'hazard');
+         window.addEvent(`$${fighterName} has been sentenced to the Supermax Block!`, 'hazard');
          window.CURRENT_ENV = 'PRISON';
       }
     }
@@ -2597,7 +2597,7 @@ window.BANNON_MDICKIE_LEGACY_MODULE = (function(){
     const promo = PROMOTIONS[Math.floor(Math.random() * PROMOTIONS.length)];
     if (window.addEvent) {
       window.addEvent(`🤝 BACKSTAGE MEETING 🤝`, 'system');
-      window.addEvent(`A promoter from ${promo} approaches ${fighterName}...`, 'dialogue');
+      window.addEvent(`A promoter from $${promo} approaches $${fighterName}...`, 'dialogue');
       if (window.BANNON_RPG) window.BANNON_RPG.grantXP(fighterName, 50);
     }
   }
@@ -2605,9 +2605,9 @@ window.BANNON_MDICKIE_LEGACY_MODULE = (function(){
   // News & Aftermath (Post-match newspaper/dirt sheet headlines)
   function generateNewsHeadline(winner, loser, env) {
     const headlines = [
-      `${winner} DESTROYS ${loser} IN BRUTAL SHOWDOWN AT ${env}!`,
-      `CONTROVERSY: Did ${winner} cross the line against ${loser}?`,
-      `INJURY UPDATE: ${loser} seen leaving ${env} in an ambulance after fight with ${winner}.`
+      `$${winner} DESTROYS $${loser} IN BRUTAL SHOWDOWN AT $${env}!`,
+      `CONTROVERSY: Did $${winner} cross the line against $${loser}?`,
+      `INJURY UPDATE: $${loser} seen leaving $${env} in an ambulance after fight with $${winner}.`
     ];
     return headlines[Math.floor(Math.random() * headlines.length)];
   }
@@ -2721,7 +2721,7 @@ console.log('%c[GNM FACE LAB] scan-grade parametric face studio — hub tile �
   // LAZY single-clip loader (idempotent; caches into STUDIO.clips under raw + UPPER key)
   window.__mcInFlight = window.__mcInFlight || {};
   window.loadClipFor = window.loadClipFor || async function(name){
-    if(!name) return null; var base=String(name).replace(/\.fbx$/i,''); var key=base.toUpperCase().replace(/[^A-Z0-9]/g,'_');
+    if(!name) return null; var base=String(name).replace(/\.fbx$$/i,''); var key=base.toUpperCase().replace(/[^A-Z0-9]/g,'_');
     try{ if(window.STUDIO && STUDIO.clips && (STUDIO.clips[base]||STUDIO.clips[key])) return STUDIO.clips[base]||STUDIO.clips[key]; }catch(e){}
     if(window.__mcInFlight[key]) return window.__mcInFlight[key];
     window.__mcInFlight[key]=(async function(){
@@ -2746,7 +2746,7 @@ console.log('%c[GNM FACE LAB] scan-grade parametric face studio — hub tile �
                 cdn+'assets/mocap/drive/'+enc+'.fbx', cdn+'assets/mocap/open/'+enc+'.bvh'];
       for(var i=0;i<urls.length;i++){ try{ var r=await fetch(urls[i]).catch(function(){return null;}); if(!r||!r.ok) continue;
         var anim=null, host=null;
-        if(/\.bvh$/i.test(urls[i])){
+        if(/\.bvh$$/i.test(urls[i])){
           if(!THREE.BVHLoader) continue;
           var txt=await r.text(); var res=(new THREE.BVHLoader()).parse(txt);
           // BVH gives a real THREE.AnimationClip plus its skeleton; the existing baker handles it
@@ -2843,7 +2843,7 @@ window.BANNON_MOVESET_LIB = (function(){
   let _defaults=null;
   // COMBAT-FIRST default pick: the old version took the FIRST clip found for a position, which could
   // hand a combat slot a taunt or a locomotion cycle. Prefer a real offensive clip when one exists.
-  const COMBAT_CAT=/^(strike|grapple|dive|submission|aerial_transition|irish_whip)$/i;
+  const COMBAT_CAT=/^(strike|grapple|dive|submission|aerial_transition|irish_whip)$$/i;
   // A position must never take a clip whose CATEGORY contradicts what that position is for. The
   // fallback pass ("then anything") used to grab whatever sorted first, and the results shipped:
   // GROUNDED_HEAD_UP defaulted to "Death From Back Headshot" (a man dying, played as your offence),
@@ -3434,7 +3434,7 @@ console.log('%c[BANNON_VENUES] MDickie venue picker — STAGE option / openVenue
       if(handled>=remote) return;
       var hr=await fetch(HTMLU+'?t='+Date.now(),{cache:'no-store'}); if(!hr||!hr.ok) return;
       var h=await hr.text();
-      if(h.length<800000 || h.indexOf('BANNON_BUILD')<0 || !/<\/html>\s*$/i.test(h)) return;   // sanity gate
+      if(h.length<800000 || h.indexOf('BANNON_BUILD')<0 || !/<\/html>\s*$$/i.test(h)) return;   // sanity gate
       window.__OTA_NEXT__=remote; applied=true;
       try{ localStorage.setItem('BANNON_OTA_SEEN', String(remote)); }catch(e){}
       // silent auto-apply when we are not mid-match; a real game updates itself
@@ -3612,7 +3612,7 @@ console.log('%c[BANNON_OTA] auto-update online — checks dist/version.json, hot
     for(var i=0;i<CLASSES.length;i++){ if(CLASSES[i].re.test(name)) return CLASSES[i]; }
     return { cls:'misc', mass:1.2, reach:0.6, integrity:60 };
   }
-  function keyFor(name){ return 'MD_'+String(name).toUpperCase().replace(/[^A-Z0-9]+/g,'_').replace(/^_|_$/g,''); }
+  function keyFor(name){ return 'MD_'+String(name).toUpperCase().replace(/[^A-Z0-9]+/g,'_').replace(/^_|_$$/g,''); }
   function labelFor(name){ return String(name).replace(/_/g,' ').toUpperCase(); }
   // deterministic PRNG so a location is dressed identically every visit (no reshuffle per load)
   function seedOf(s){ var h=2166136261; for(var i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=(h*16777619)>>>0; } return h; }
@@ -3823,7 +3823,7 @@ console.log('%c[BANNON_OTA] auto-update online — checks dist/version.json, hot
   // BackstageMeeting / GenerateTournament / SimulateBracket / IdentifyInjury / PushTurn). This block
   // runs LATER in the file, so a plain `=` replaced it wholesale and every one of those functions
   // became undefined. Nothing threw — every call site is `md.fn && md.fn(...)` — so the Universe hub
-  // just rendered nothing: CONTRACTS showed every wrestler worth $0, OFFER did nothing, BACKSTAGE had
+  // just rendered nothing: CONTRACTS showed every wrestler worth $$0, OFFER did nothing, BACKSTAGE had
   // no meeting and CUT PROMO was a toast over dead air, TEASE A TURN did nothing, TOURNAMENT did
   // nothing, and the show header printed "live" instead of an attendance because md.attendance was
   // gone. MERGE onto whatever is already there instead of replacing it — both halves are real and
@@ -4497,7 +4497,7 @@ console.log('%c[BANNON_TRAUMA] match damage -> lasting career injuries (endMatch
   // re-upload rather than wonder why a model never appears.
   var KNOWN_EMPTY={ ARMADA:1, BASH:1, BRIAN_CAGE:1, CHRIS_JERICHO:1, WBTC:1, X_BOT:1, ARCEE_G1:1 };
 
-  function key(src){ return String(src||'').toUpperCase().replace(/[^A-Z0-9]+/g,'_').replace(/^_|_$/g,''); }
+  function key(src){ return String(src||'').toUpperCase().replace(/[^A-Z0-9]+/g,'_').replace(/^_|_$$/g,''); }
   function savedNames(){ try{ return JSON.parse(localStorage.getItem(LS)||'{}'); }catch(e){ return {}; } }
   function store(m){ try{ localStorage.setItem(LS, JSON.stringify(m)); }catch(e){} }
 
@@ -5764,7 +5764,7 @@ console.log('%c[BANNON_MOVEPOOL] 104 MDickie moves now reachable by position —
     var side=(target && target.x>=0)?1:-1;
     var half=(window.RING_HALF!=null?window.RING_HALF:3.5);
     f.x=side*(half+0.9); f.z=(target?target.z:0);
-    try{ f.zone='FLOOR'; f.zoneY=(window.ZONE_Y?window.ZONE_Y.FLOOR:-0.85); }catch(e){}
+    try{ f.zone='FLOOR'; f.zoneY=(window.ZONE_Y?window.ZONE_Y.FLOOR:-1.0668); }catch(e){}
     try{ if(f._autoZoneFromPosition) f._autoZoneFromPosition(); }catch(e){}
     fighters.push(f);
     // HIS BODY, NOT A TUBE. The run-in spawned through dressFighter alone, and dressFighter only
@@ -8400,9 +8400,9 @@ console.log('%c[BANNON_LIFE] the world has a clock, needs, money, exits and cons
       any=true;
     }
     if(p.role==='FOOD'||p.role==='HOME'){
-      d.appendChild(btn('EAT — $18',  function(){ A.eat(0); })); any=true;
-      d.appendChild(btn('SNACK — $7', function(){ A.eat(1); }));
-      if(p.role==='FOOD' && !shut) d.appendChild(btn('SIT DOWN — $34', function(){ A.eat(2); }));
+      d.appendChild(btn('EAT — $$18',  function(){ A.eat(0); })); any=true;
+      d.appendChild(btn('SNACK — $$7', function(){ A.eat(1); }));
+      if(p.role==='FOOD' && !shut) d.appendChild(btn('SIT DOWN — $$34', function(){ A.eat(2); }));
     }
     if(p.role==='GYM' && !shut){
       d.appendChild(btn('TRAIN 2h', function(){ A.train(2); })); any=true;
@@ -8582,7 +8582,7 @@ window.BANNON_CLIP_VARIANTS = {
 // one small transform and no request at all when its base is already resident.
 window.__deriveVariant = async function(key){
   try{
-    var m = String(key).match(/^(.+)_(MIRROR|SNAP|SLOW|KNEELING|SITOUT|HARD|DELAYED)$/);
+    var m = String(key).match(/^(.+)_(MIRROR|SNAP|SLOW|KNEELING|SITOUT|HARD|DELAYED)$$/);
     if(!m) return null;
     var baseKey=m[1], kind=m[2], fn=window.BANNON_CLIP_VARIANTS[kind];
     if(!fn) return null;
@@ -8918,7 +8918,7 @@ window.__deriveVariant = async function(key){
   // Available when the opponent is UP and momentarily vulnerable. Which one you get depends on which
   // side of them you are standing: behind = schoolboy / O'Connor / backslide, in front = cradle /
   // magistral / sunset flip. That is the whole front-and-back ask, resolved geometrically.
-  var VULNERABLE = /^(stagger|stun|groggy|dazed|winded)$/i;  // v2-playtest (ported by 2K26 combat): a roll-up needs a genuinely hurt opponent —
+  var VULNERABLE = /^(stagger|stun|groggy|dazed|winded)$$/i;  // v2-playtest (ported by 2K26 combat): a roll-up needs a genuinely hurt opponent —
     // 'idle'/'walk' let the CPU roll up a man just standing there (run 6: P1 flattened 3x for walking up to the CPU)
   function rollupAvailable(a, v){
     if (!a || !v) return null;
@@ -9709,7 +9709,7 @@ window.__deriveVariant = async function(key){
   // Bone names differ between Mixamo exports, our own UniRig output and the transfer_weights rigs,
   // so match on the SHAPE of the name rather than an exact table.
   var PAT = {
-    shoulder:/(^|[^a-z])(upperarm|shoulder|arm)[_\- ]?(l|r|left|right)?$/i,  // 2K26 combat: allow the separator before the side — J_Shoulder_L/R never
+    shoulder:/(^|[^a-z])(upperarm|shoulder|arm)[_\- ]?(l|r|left|right)?$$/i,  // 2K26 combat: allow the separator before the side — J_Shoulder_L/R never
     // matched (the regex required the name to end in shoulder/arm + L/R with no
     // underscore), so punch scale clamped to the 0.78 floor on EVERY 2K26 character
     elbow:   /(forearm|lowerarm|elbow)/i,
@@ -9733,7 +9733,7 @@ window.__deriveVariant = async function(key){
       if (!o.isBone) return;
       var n = o.name;
       // prefer the RIGHT side so a one-sided match does not average two different lengths
-      var right = /r$|right/i.test(n);
+      var right = /r$$|right/i.test(n);
       for (var k in PAT){ if (PAT[k].test(n) && (!got[k] || right)) got[k] = o; }
     });
     if (!got.shoulder && !got.hip) return null;
@@ -11352,7 +11352,7 @@ window.__deriveVariant = async function(key){
     if (limb.indexOf('KICK') >= 0 || limb.indexOf('KNEE') >= 0 || limb.indexOf('SHIN') >= 0) return 'KICK';
     return 'PUNCH';                      // jab / cross / hook / uppercut / elbow / forearm / chop
   }
-  var GRAPPLE_ENGINES = /^(VERTICAL_SUPLEX|BACK_SUPLEX|BRAINBUSTER|DDT|REVERSE_DDT|CHOKESLAM|POWERBOMB|CROSS_POWERBOMB|GORILLA_PRESS|WHIP)$/;
+  var GRAPPLE_ENGINES = /^(VERTICAL_SUPLEX|BACK_SUPLEX|BRAINBUSTER|DDT|REVERSE_DDT|CHOKESLAM|POWERBOMB|CROSS_POWERBOMB|GORILLA_PRESS|WHIP)$$/;
   function fits(m, clip){
     if (!clip) return false;
     if (!FIT.byClip) return true;                       // index not in yet — never block on a race
@@ -11367,7 +11367,7 @@ window.__deriveVariant = async function(key){
       eng = String(e.altEngine || eng).toUpperCase();
     }
     // nothing that is a fall, a getup, a walk cycle or a rig test is ever somebody's offence
-    if (/^(locomotion|reaction|knockdown|getup|character_rig|defense|rope_transition|misc|weapon)$/.test(cat)) return false;
+    if (/^(locomotion|reaction|knockdown|getup|character_rig|defense|rope_transition|misc|weapon)$$/.test(cat)) return false;
     var need = needOf(m);
     // MEASURED, NOT LABELLED (Claude 2026-11-21, tools/harness/visual_defects.cjs): the defect scan's
     // worst GROUND frame was a standing BODY RIP playing `ShoulderBag` — engine STRIKE_RUN, so it
@@ -11542,7 +11542,7 @@ window.__deriveVariant = async function(key){
     if (!f) return false;
     ST.phase = 'entrance'; ST.who = f; ST.since = now();
     try{
-      f.x = 0; f.z = stageZ() + 1.4; f.zone = 'FLOOR'; f.zoneY = (window.ZONE_Y ? window.ZONE_Y.FLOOR : -0.85);
+      f.x = 0; f.z = stageZ() + 1.4; f.zone = 'FLOOR'; f.zoneY = (window.ZONE_Y ? window.ZONE_Y.FLOOR : -1.0668);
       f.state = 'idle'; f.stateTime = 0; f.vx = 0; f.vz = 0;
       f.facing = -Math.PI / 2;                      // looking down the ramp at the ring
       f.ragdoll = false;
@@ -11581,7 +11581,7 @@ window.__deriveVariant = async function(key){
     if (what === 'ring'){
       // hand off to the REAL ring-in path rather than teleporting: walk to the apron and let
       // zoneAction climb through the ropes exactly as it does any other time.
-      try{ f.z = rampMouth(); f.zone = 'FLOOR'; f.zoneY = (window.ZONE_Y ? window.ZONE_Y.FLOOR : -0.85); if (f.zoneAction) f.zoneAction(); }catch(e){}
+      try{ f.z = rampMouth(); f.zone = 'FLOOR'; f.zoneY = (window.ZONE_Y ? window.ZONE_Y.FLOOR : -1.0668); if (f.zoneAction) f.zoneAction(); }catch(e){}
       finish();
     } else if (what === 'skip'){
       try{ f.x = 0; f.z = HZ() * 0.55; f.zone = 'RING'; f.zoneY = (window.ZONE_Y ? window.ZONE_Y.RING : 0); f.state = 'idle'; }catch(e){}
@@ -11651,7 +11651,7 @@ window.__deriveVariant = async function(key){
 //     GenerateContract / GenerateAttendance / BackstageMeeting / GenerateTournament /
 //     SimulateBracket / PushTurn) is defined first; the props-and-vehicles surfacing module is
 //     defined ~3,700 lines later and used a plain `=`, wiping it. Nothing threw, because every call
-//     site is `md.fn && md.fn(...)`. It just meant: CONTRACTS listed every wrestler as worth $0,
+//     site is `md.fn && md.fn(...)`. It just meant: CONTRACTS listed every wrestler as worth $$0,
 //     OFFER did nothing, BACKSTAGE showed no meeting, TEASE A TURN did nothing, TOURNAMENT did
 //     nothing, and the show header printed "live" instead of a crowd. Five dead screens from one
 //     equals sign. Fixed at the source (that block now merges instead of replacing).
@@ -13756,7 +13756,7 @@ window.__deriveVariant = async function(key){
         var g0 = ST.gen;
         gltf('assets/models/props/mdickie/table.glb', function(o){
           var h = A(); if(!h || !o || g0 !== ST.gen) return;
-          h.add(own(fitTo(o, 0.95, sp[0], FY()-0.85, sp[1])));    // ringside floor, not the mat
+          h.add(own(fitTo(o, 0.95, sp[0], FY()+(window.ZONE_Y?window.ZONE_Y.FLOOR:-1.0668), sp[1])));    // ringside floor, not the mat
         });
         try{ if(window.BANNON_PROPS) window.BANNON_PROPS.register('table', sp[0], sp[1], { state:'standing' }); }catch(e){}
         // the weapons tick owns the 350N shatter, so the table has to exist THERE too or going
@@ -13777,7 +13777,7 @@ window.__deriveVariant = async function(key){
         var g0 = ST.gen;
         gltf('assets/models/props/mdickie/chair.glb', function(o){
           var h = A(); if(!h || !o || g0 !== ST.gen) return;
-          h.add(own(fitTo(o, 0.9, x, FY()-0.85, z)));
+          h.add(own(fitTo(o, 0.9, x, FY()+(window.ZONE_Y?window.ZONE_Y.FLOOR:-1.0668), z)));
         });
         try{ if(window.BANNON_PROPS) window.BANNON_PROPS.register('chair', x, z, { state:'closed' }); }catch(e){}
         try{ if(window.BANNON_MDICKIE && window.BANNON_MDICKIE.spawnWeapon) window.BANNON_MDICKIE.spawnWeapon('chair', x, z); }catch(e){}
@@ -13812,7 +13812,7 @@ window.__deriveVariant = async function(key){
     var gF = ST.gen;
     gltf('assets/models/env/mdickie/world/ht3/Flame_Thrower.glb', function(o){
       if(!o || gF !== ST.gen) return; var hh = A(); if(!hh) return;
-      hh.add(own(fitTo(o, 1.5, -(HX()+1.6), FY()-0.85, -(HZ()+1.6))));
+      hh.add(own(fitTo(o, 1.5, -(HX()+1.6), FY()+(window.ZONE_Y?window.ZONE_Y.FLOOR:-1.0668), -(HZ()+1.6))));
     });
     ST.fire = { group:g, planes:planes, t:0 };
     ST.built.push('fire');
@@ -13824,7 +13824,7 @@ window.__deriveVariant = async function(key){
     gltf('assets/models/env/mdickie/world/ht3/Coffin.glb', function(o){
       var h = A(); if(!h || !o || gC !== ST.gen) return;
       var x = 0, z = HZ()+2.1;
-      h.add(own(fitTo(o, 0.62, x, FY()-0.85, z)));
+      h.add(own(fitTo(o, 0.62, x, FY()+(window.ZONE_Y?window.ZONE_Y.FLOOR:-1.0668), z)));
       ST.casket = { x:x, z:z, open:true, inside:null, closing:0 };
     });
     // the state exists even if the mesh is still loading, so the win condition never waits on the net
@@ -13884,7 +13884,7 @@ window.__deriveVariant = async function(key){
         f._roofFell = true;
         f._onProp = null; f._onTop = false; f.airLift = 0;
         f.zone = 'FLOOR';
-        f.zoneY = (window.ZONE_Y ? window.ZONE_Y.FLOOR : -0.85);   // zone and height move together
+        f.zoneY = (window.ZONE_Y ? window.ZONE_Y.FLOOR : -1.0668);   // zone and height move together
         try{ if(f.ragdollOn) f.ragdollOn(); else f.ragdoll = true; }catch(e){}
         try{ f.hp = Math.max(1, (f.hp||100) - 220); f.poise = 0; }catch(e){}
         say('OFF THE TOP OF THE CELL!', nameOf(f));
@@ -14741,7 +14741,7 @@ function stagePair(a, d, pair, opts){
    or omit the .json suffix. Cached; soft-fails to null (never throws, never
    invents staging). */
 function loadPair(pairId){
-  var id = String(pairId || '').replace(/\.json$/i, '');
+  var id = String(pairId || '').replace(/\.json$$/i, '');
   if (!id) return Promise.resolve(null);
   if (_cache.hasOwnProperty(id)) return Promise.resolve(_cache[id] || null);
   var url = PAIRS_DIR + id + '.json';
@@ -16087,7 +16087,7 @@ window.BANNON_PAIR_STAGING = {
    metres up the aisle and drop him thirty metres in the air. So the walk is rebuilt here in the
    engine's own units, off the arena's REAL geometry: buildArenaStage puts the stage at
    z = -(HZ + 8.5) with a ramp running from it to the ring, and ZONE_Y already defines RING 0 /
-   APRON 0 / FLOOR -0.85.
+   APRON 0 / FLOOR -1.0668.
 
    THE VICTORY HALF IS NOT BROKEN, and saying so matters more than shipping a fix. Measured:
    declareWinner fired 5 times, endRound once, endMatch zero, winnerMenu never shown -- which LOOKS
@@ -16112,7 +16112,7 @@ window.BANNON_PAIR_STAGING = {
   }
   function fighters_(){ var f = grab('fighters'); return (f && f.length) ? f : []; }
   function HZ(){ var v = grab('ARENA_HALF_Z'); return (typeof v === 'number' && v > 0) ? v : 2.2; }
-  function zoneY(k){ try{ return (window.ZONE_Y && window.ZONE_Y[k] != null) ? window.ZONE_Y[k] : (k==='FLOOR'?-0.85:0); }catch(e){ return 0; } }
+  function zoneY(k){ try{ return (window.ZONE_Y && window.ZONE_Y[k] != null) ? window.ZONE_Y[k] : (k==='FLOOR'?-1.0668:0); }catch(e){ return 0; } }
 
   // the arena's own stage position, so the walk starts where the ramp actually is
   function stageZ(){ return -(HZ() + 8.5); }
@@ -16760,7 +16760,15 @@ window.BANNON_PAIR_STAGING = {
         // the runaway actually lives.
         if (jb.vel){ jb.vel.x = 0; jb.vel.y = 0; jb.vel.z = 0; }
         if (jb.prev){ jb.prev.x = jb.pos.x; jb.prev.y = jb.pos.y; jb.prev.z = jb.pos.z; }
-        if (jb.tgt){
+        // P2 A6: never rein in the HEAD's target. The head target is re-set by the pose
+        // every frame; clamping it onto a sphere around the parent's CURRENT pos drags
+        // the pose down whenever the neck pos lags (the neck was never posed, so it lagged
+        // by ~0.5 m and the head target was clamped 1.60 -> ~1.10 every frame — the A6
+        // fold, proven live by p2_a6_head_probe.cjs). The POS clamp above stays for every
+        // bone including the head: the rendered head still cannot stretch away from the
+        // neck, and a runaway target self-corrects on the next frame because the pose
+        // re-sets it. Only the target re-in is skipped, and only for the head.
+        if (jb.tgt && b !== 'head'){
           var tx = jb.tgt.x - ja.pos.x, ty = jb.tgt.y - ja.pos.y, tz = jb.tgt.z - ja.pos.z;
           var td = Math.sqrt(tx*tx + ty*ty + tz*tz);
           if (td > L * TOL && td > 1e-6){
@@ -16987,7 +16995,7 @@ window.BANNON_PAIR_STAGING = {
    and floor to apron and floor to ring and climbing to top rope styles like WWE games."
 
    WHAT IT DOES TODAY, measured: a zone change is a PURE Y LERP on root.position.y. `_smoothZoneY`
-   eases between ZONE_Y.RING 0 and ZONE_Y.FLOOR -0.85 at 8/s down and 6/s up, and that is the whole
+   eases between ZONE_Y.RING 0 and ZONE_Y.FLOOR -1.0668 at 8/s down and 6/s up, and that is the whole
    transition. The body holds whatever pose it already had and GLIDES, like a lift. Nobody ducks
    through the ropes, nobody drops off the apron, nobody slides back in. The earlier fix in this
    area was about the FLOOR height being wrong (the waist-deep clip) -- it made the glide correct,
@@ -17024,7 +17032,7 @@ window.BANNON_PAIR_STAGING = {
   var ST = { started:0, completed:0, byRoute:{}, byStyle:{}, clipUsed:0, lastPhase:null };
 
   function lex(n){ try{ return (new Function('try{ return typeof '+n+'!=="undefined"?'+n+':null; }catch(e){ return null; }'))(); }catch(e){ return null; } }
-  function zoneY(k){ try{ return (window.ZONE_Y && window.ZONE_Y[k] != null) ? window.ZONE_Y[k] : (k==='FLOOR'?-0.85:0); }catch(e){ return 0; } }
+  function zoneY(k){ try{ return (window.ZONE_Y && window.ZONE_Y[k] != null) ? window.ZONE_Y[k] : (k==='FLOOR'?-1.0668:0); }catch(e){ return 0; } }
   function floorY(){ try{ var R = lex('RING'); return (R && R.floorY != null) ? R.floorY : 0; }catch(e){ return 0; } }
 
   // phase = [name, seconds, heightFraction(0..1 of the way to the destination), lean]
@@ -17468,7 +17476,7 @@ window.BANNON_PAIR_STAGING = {
   var ST = { played:0, poseCalls:0, warmed:0, missing:{}, last:null };
 
   function lex(n){ try{ return (new Function('try{ return typeof '+n+'!=="undefined"?'+n+':null; }catch(e){ return null; }'))(); }catch(e){ return null; } }
-  function norm(k){ return String(k||'').toUpperCase().replace(/[^A-Z0-9]+/g,'_').replace(/^_+|_+$/g,''); }
+  function norm(k){ return String(k||'').toUpperCase().replace(/[^A-Z0-9]+/g,'_').replace(/^_+|_+$$/g,''); }
 
   function clips(){ try{ var S = lex('STUDIO'); return (S && S.clips) || null; }catch(e){ return null; } }
   // resolve a wanted key against what is actually baked, normalising both sides
@@ -18352,7 +18360,7 @@ window.BANNON_PAIR_STAGING = {
         // name not already in KEY form 404'd and fell through to the main thread. MEASURED: 76 clips
         // off-thread, 218 fallbacks. Same class of bug as the bone-name lookup — two components, two
         // spellings, no translation.
-        var raw  = String(name).replace(/\.fbx$/i, '');
+        var raw  = String(name).replace(/\.fbx$$/i, '');
         var key  = raw.toUpperCase().replace(/[^A-Z0-9]/g, '_');
         var S = null;
         try{ S = new Function('return typeof STUDIO!=="undefined"?STUDIO:null')(); }catch(e){}
@@ -18360,7 +18368,7 @@ window.BANNON_PAIR_STAGING = {
         // A DERIVED VARIANT HAS NO FILE. __deriveVariant builds e.g. STRONGZERO_SNAP from its base in
         // memory — asking the network for it is a guaranteed 404 and a guaranteed fallback. Hand
         // those straight to the original loader, which owns that path.
-        if (window.__deriveVariant && /_(SNAP|HARD|SLOW|DELAYED|MIRROR|KNEELING|SITOUT|SPIN|RUNNING|CORNER)$/.test(key)){
+        if (window.__deriveVariant && /_(SNAP|HARD|SLOW|DELAYED|MIRROR|KNEELING|SITOUT|SPIN|RUNNING|CORNER)$$/.test(key)){
           ST.viaMain++; return orig.apply(this, arguments);
         }
         name = key;
@@ -19394,7 +19402,7 @@ window.BANNON_PAIR_STAGING = {
       // and 2.5 m behind the stage deck so the walker does not spawn inside him either.
       if (on){ if (!f.__seqHold){ f.__seqHold = { x:f.x, z:f.z, zone:f.zone, zoneY:f.zoneY, ent:!!f._entering }; }
                f.x = 0; f.z = ((window.BANNON_WALKOUT && window.BANNON_WALKOUT.stageZ) ? window.BANNON_WALKOUT.stageZ() : -9) - 2.5;
-               f.zone = 'FLOOR'; f.zoneY = (window.ZONE_Y && window.ZONE_Y.FLOOR != null) ? window.ZONE_Y.FLOOR : -0.85;
+               f.zone = 'FLOOR'; f.zoneY = (window.ZONE_Y && window.ZONE_Y.FLOOR != null) ? window.ZONE_Y.FLOOR : -1.0668;
                f._entering = true; }
       else if (f.__seqHold){ var H0 = f.__seqHold; f.x = H0.x; f.z = H0.z;
                if (H0.zone){ f.zone = H0.zone; f.zoneY = H0.zoneY; } f._entering = H0.ent; f.__seqHold = null; }
@@ -19719,30 +19727,30 @@ window.BANNON_PAIR_STAGING = {
       + 'border-radius:10px;padding:13px;font-size:14px;font-weight:800">SAVE</button></div>';
     (document.body || document.documentElement).appendChild(d);
 
-    var $ = function(id){ return document.getElementById(id); };
-    var msg = function(t, bad){ var m = $('tsMsg'); if (m){ m.textContent = t || ''; m.style.color = bad ? '#ff9d7a' : '#e8c33a'; } };
-    $('tsClose').onclick = function(){ d.remove(); };
-    $('tsWho').onchange = function(){
-      var k2 = SEQ ? SEQ.kitFor($('tsWho').value) : {};
-      $('tsTron').value = k2.titantron; $('tsLight').value = k2.lighting;
-      $('tsSmoke').value = k2.smoke; $('tsPyro').value = k2.pyro; $('tsMini').checked = !!k2.minitrons;
+    var $$ = function(id){ return document.getElementById(id); };
+    var msg = function(t, bad){ var m = $$('tsMsg'); if (m){ m.textContent = t || ''; m.style.color = bad ? '#ff9d7a' : '#e8c33a'; } };
+    $$('tsClose').onclick = function(){ d.remove(); };
+    $$('tsWho').onchange = function(){
+      var k2 = SEQ ? SEQ.kitFor($$('tsWho').value) : {};
+      $$('tsTron').value = k2.titantron; $$('tsLight').value = k2.lighting;
+      $$('tsSmoke').value = k2.smoke; $$('tsPyro').value = k2.pyro; $$('tsMini').checked = !!k2.minitrons;
       msg('');
     };
-    $('tsPreview').onclick = function(){
-      var n = $('tsWho').value;
+    $$('tsPreview').onclick = function(){
+      var n = $$('tsWho').value;
       try{
         if (window.BANNON_TRON && window.BANNON_TRON.entrance) window.BANNON_TRON.entrance(n);
-        if ($('tsTron').value !== 'NAME' && window.BANNON_TRONVIDEO) window.BANNON_TRONVIDEO.play(n, 9000);
+        if ($$('tsTron').value !== 'NAME' && window.BANNON_TRONVIDEO) window.BANNON_TRONVIDEO.play(n, 9000);
         msg('playing on the arena tron — close this to watch it');
       }catch(e){ msg('preview failed: ' + e.message, true); }
     };
-    $('tsSave').onclick = function(){
-      var n = $('tsWho').value;
-      var f = $('tsFile').files && $('tsFile').files[0];
+    $$('tsSave').onclick = function(){
+      var n = $$('tsWho').value;
+      var f = $$('tsFile').files && $$('tsFile').files[0];
       var write = function(){
-        if (SEQ) SEQ.setKit(n, { titantron:$('tsTron').value, lighting:$('tsLight').value,
-                                 smoke:$('tsSmoke').value, pyro:$('tsPyro').value,
-                                 minitrons: $('tsMini').checked });
+        if (SEQ) SEQ.setKit(n, { titantron:$$('tsTron').value, lighting:$$('tsLight').value,
+                                 smoke:$$('tsSmoke').value, pyro:$$('tsPyro').value,
+                                 minitrons: $$('tsMini').checked });
         ST.assigned++;
         msg('saved for ' + n.replace(/_/g, ' '));
       };
@@ -21767,7 +21775,7 @@ window.BANNON_PAIR_STAGING = {
       var hx = (typeof ARENA_HALF   !== 'undefined') ? ARENA_HALF   : 3.2;
       var hz = (typeof ARENA_HALF_Z !== 'undefined') ? ARENA_HALF_Z : 2.2;
       return Math.abs(f.x) <= hx + 0.25 && Math.abs(f.z) <= hz + 0.25 &&
-             (typeof f.y !== 'number' || f.y > -0.4);      // -0.85 is the FLOOR zone, i.e. outside
+             (typeof f.y !== 'number' || f.y > -0.4);      // -1.0668 is the FLOOR zone, i.e. outside
     }catch(e){ return false; }
   }
   function ringReady(){
@@ -25717,7 +25725,7 @@ function loadCollisionData(charKey){
     if (typeof fetch !== 'function') return Promise.resolve(_fail('no-fetch'));
     var COL = mod('BANNON_WH_COLLISION');
     if (!COL || typeof COL.BodySDF !== 'function') return Promise.resolve(_fail('no-collision-module'));
-    var base = CFG.collisionBase.replace(/\/$/, '') + '/';
+    var base = CFG.collisionBase.replace(/\/$$/, '') + '/';
     var key = String(charKey);
     return fetch(base + key + '-collision.json').then(function(res){
       if (!res.ok) throw { reason: 'no-baked-data', status: res.status };
@@ -25975,15 +25983,15 @@ function __jolt(){ try{ if (typeof JOLT !== 'undefined' && JOLT) return JOLT; }c
 }(__pppRoot, function () {
 'use strict';
 var ROLES = [
-  ['hips', /^(hips?|pelvis|root)$/],
-  ['chest', /^(chest|upper_?chest|spine_?0?[23]|spine_00[23])$/], ['spine', /^spine(_?0?[01])?$/],
-  ['neck', /^neck/], ['head', /^head$/],
-  ['upperArm', /^(upper_?arm|arm)$/], ['lowerArm', /^(lower_?arm|fore_?arm)$/], ['hand', /^hand$/],
-  ['upperLeg', /^(upper_?leg|thigh|up_?leg)$/], ['lowerLeg', /^(lower_?leg|shin|calf|leg)$/], ['foot', /^(foot|ankle)$/],
-  ['shoulder', /^(shoulder|clavicle)$/], ['tail', /^tail/]
+  ['hips', /^(hips?|pelvis|root)$$/],
+  ['chest', /^(chest|upper_?chest|spine_?0?[23]|spine_00[23])$$/], ['spine', /^spine(_?0?[01])?$$/],
+  ['neck', /^neck/], ['head', /^head$$/],
+  ['upperArm', /^(upper_?arm|arm)$$/], ['lowerArm', /^(lower_?arm|fore_?arm)$$/], ['hand', /^hand$$/],
+  ['upperLeg', /^(upper_?leg|thigh|up_?leg)$$/], ['lowerLeg', /^(lower_?leg|shin|calf|leg)$$/], ['foot', /^(foot|ankle)$$/],
+  ['shoulder', /^(shoulder|clavicle)$$/], ['tail', /^tail/]
 ];
 function stripPrefix(name) {
-  return String(name).replace(/^(mixamorig\d*:?|DEF-|ORG-|MCH-|CC_Base_|Bip0?1_?)/i, '').replace(/[._]?x$/, '');
+  return String(name).replace(/^(mixamorig\d*:?|DEF-|ORG-|MCH-|CC_Base_|Bip0?1_?)/i, '').replace(/[._]?x$$/, '');
 }
 function roleOf(base) {
   base = base.toLowerCase().replace(/[ .-]/g, '_');
@@ -25994,15 +26002,15 @@ function roleOf(base) {
  * (GLTFLoader strips dots: thighL, thighl, spine001). */
 function normalize(name) {
   var side = null, n = stripPrefix(name);
-  var m = n.match(/[._ -](l|r|left|right)$/i) || n.match(/^(l|r)[._ -]/i);
+  var m = n.match(/[._ -](l|r|left|right)$$/i) || n.match(/^(l|r)[._ -]/i);
   if (m) { side = m[1][0].toLowerCase() === 'l' ? 'left' : 'right'; n = n.replace(m[0], ''); }
   else if (/^left/i.test(n)) { side = 'left'; n = n.slice(4); }
   else if (/^right/i.test(n)) { side = 'right'; n = n.slice(5); }
   else {
-    var g = n.match(/^(.*[a-z])([LlRr])$/);
+    var g = n.match(/^(.*[a-z])([LlRr])$$/);
     if (g && roleOf(g[1])) { side = g[2].toLowerCase() === 'l' ? 'left' : 'right'; n = g[1]; }
   }
-  if (!m && !side) n = n.replace(/^spine(\d{3})$/i, 'spine_$1');
+  if (!m && !side) n = n.replace(/^spine(\d{3})$$/i, 'spine_$$1');
   return { side: side, base: n.toLowerCase().replace(/[ .-]/g, '_') };
 }
 function classify(name) {
@@ -26158,12 +26166,12 @@ function classifyCanonical(name) {
   var base = nm.base, side = nm.side;
   if (base === 'jaw' || base === 'jawbone') return 'jaw';
   if (side && (base === 'eye' || base === 'eye_ball' || base === 'eyeball')) return side + 'Eye';
-  if (side && /^(toe|toes|ball|foot_toes)$/.test(base)) return side + 'Toes';
+  if (side && /^(toe|toes|ball|foot_toes)$$/.test(base)) return side + 'Toes';
   if (base === 'chest') return 'chest';
   if (base === 'upper_chest') return 'upperChest';
   if (/^spine/.test(base)) return '__spine__'; // assigned by chain depth in resolve()
   if (side) {
-    var fm = base.match(/^(?:f_)?(thumb|index|middle|ring|little|pinky)[._]?0?([1-4])$/);
+    var fm = base.match(/^(?:f_)?(thumb|index|middle|ring|little|pinky)[._]?0?([1-4])$$/);
     if (fm) {
       var finger = fm[1] === 'pinky' ? 'Little' : fm[1][0].toUpperCase() + fm[1].slice(1);
       var idx = parseInt(fm[2], 10);
@@ -27185,11 +27193,11 @@ var LINKS = [
 ];
 /* Ragdoll SLOTS fallback (lab/lab-ragdoll.js). HumanoidCore.resolve is tried first. */
 var SLOTS = [
-  { id: 'hips',   re: /^(DEF-)?hips$|pelvis/i },
-  { id: 'spine',  re: /^(DEF-)?spine$/i },
+  { id: 'hips',   re: /^(DEF-)?hips$$|pelvis/i },
+  { id: 'spine',  re: /^(DEF-)?spine$$/i },
   { id: 'chest',  re: /spine\.001|chest|upper.?spine/i },
-  { id: 'neck',   re: /^(DEF-)?neck$/i },
-  { id: 'head',   re: /^(DEF-)?head$/i },
+  { id: 'neck',   re: /^(DEF-)?neck$$/i },
+  { id: 'head',   re: /^(DEF-)?head$$/i },
   { id: 'uarmL',  re: /upper.?arm/i, side: 'L' },
   { id: 'farmL',  re: /forearm|lower.?arm/i, side: 'L' },
   { id: 'handL',  re: /^(hand|wrist)/i, side: 'L' },
@@ -27197,11 +27205,11 @@ var SLOTS = [
   { id: 'farmR',  re: /forearm|lower.?arm/i, side: 'R' },
   { id: 'handR',  re: /^(hand|wrist)/i, side: 'R' },
   { id: 'thighL', re: /thigh|upper.?leg/i, side: 'L' },
-  { id: 'shinL',  re: /^(DEF-)?shin$|lower.?leg/i, side: 'L' },
-  { id: 'footL',  re: /^(DEF-)?foot$/i, side: 'L' },
+  { id: 'shinL',  re: /^(DEF-)?shin$$|lower.?leg/i, side: 'L' },
+  { id: 'footL',  re: /^(DEF-)?foot$$/i, side: 'L' },
   { id: 'thighR', re: /thigh|upper.?leg/i, side: 'R' },
-  { id: 'shinR',  re: /^(DEF-)?shin$|lower.?leg/i, side: 'R' },
-  { id: 'footR',  re: /^(DEF-)?foot$/i, side: 'R' }
+  { id: 'shinR',  re: /^(DEF-)?shin$$|lower.?leg/i, side: 'R' },
+  { id: 'footR',  re: /^(DEF-)?foot$$/i, side: 'R' }
 ];
 /* HumanoidCore canonical name -> ragdoll slot. */
 var CANON2SLOT = {
@@ -27223,7 +27231,7 @@ var FALLBACK_RADIUS = {
 var RADIUS_MIN = 0.03, RADIUS_MAX = 0.22;
 
 function sideRe(s) {
-  return s === 'L' ? /(\.L$|_L$|\.l$|Left|_left)/ : /(\.R$|_R$|\.r$|Right|_right)/;
+  return s === 'L' ? /(\.L$$|_L$$|\.l$$|Left|_left)/ : /(\.R$$|_R$$|\.r$$|Right|_right)/;
 }
 function findBoneRegex(bones, def) {
   var c = bones.filter(function (b) {
@@ -27257,18 +27265,18 @@ var SLOT_STEMS = {
 function stemOf(name) {
   var s = String(name || '').toLowerCase();
   s = s.replace(/^def-/, '').replace(/^mixamorig:/, '').replace(/^.*\|/, '');
-  s = s.replace(/[\s_\-.]+(l|r|left|right)$/, '').replace(/^(l|r|left|right)[\s_\-.]*/, '');
+  s = s.replace(/[\s_\-.]+(l|r|left|right)$$/, '').replace(/^(l|r|left|right)[\s_\-.]*/, '');
   s = s.replace(/[^a-z0-9]/g, '');
   return s;
 }
 function sideOf(name) {
-  if (/(\.L$|_L$|\.l$|Left|_left)/.test(name)) return 'L';
-  if (/(\.R$|_R$|\.r$|Right|_right)/.test(name)) return 'R';
+  if (/(\.L$$|_L$$|\.l$$|Left|_left)/.test(name)) return 'L';
+  if (/(\.R$$|_R$$|\.r$$|Right|_right)/.test(name)) return 'R';
   return null;
 }
 function exactStemBone(bones, slotId) {
   var stems = SLOT_STEMS[slotId] || [slotId];
-  var wantSide = /L$/.test(slotId) ? 'L' : (/R$/.test(slotId) ? 'R' : null);
+  var wantSide = /L$$/.test(slotId) ? 'L' : (/R$$/.test(slotId) ? 'R' : null);
   for (var i = 0; i < bones.length; i++) {
     var b = bones[i];
     if (stems.indexOf(stemOf(b.name)) < 0) continue;
@@ -27277,7 +27285,7 @@ function exactStemBone(bones, slotId) {
       /* side-less limb bone (knight: 'upperarml') — the stem already
        * carries the side letter; accept only if the raw name ends with it */
       var raw = String(b.name).toLowerCase();
-      if (wantSide === 'L' ? !/l$/.test(raw) : !/r$/.test(raw)) continue;
+      if (wantSide === 'L' ? !/l$$/.test(raw) : !/r$$/.test(raw)) continue;
     }
     return b;
   }
@@ -28626,11 +28634,11 @@ var LINKS = [
 ];
 /* Ragdoll SLOTS fallback (lab/lab-ragdoll.js). HumanoidCore.resolve is tried first. */
 var SLOTS = [
-  { id: 'hips',   re: /^(DEF-)?hips$|pelvis/i },
-  { id: 'spine',  re: /^(DEF-)?spine$/i },
+  { id: 'hips',   re: /^(DEF-)?hips$$|pelvis/i },
+  { id: 'spine',  re: /^(DEF-)?spine$$/i },
   { id: 'chest',  re: /spine\.001|chest|upper.?spine/i },
-  { id: 'neck',   re: /^(DEF-)?neck$/i },
-  { id: 'head',   re: /^(DEF-)?head$/i },
+  { id: 'neck',   re: /^(DEF-)?neck$$/i },
+  { id: 'head',   re: /^(DEF-)?head$$/i },
   { id: 'uarmL',  re: /upper.?arm/i, side: 'L' },
   { id: 'farmL',  re: /forearm|lower.?arm/i, side: 'L' },
   { id: 'handL',  re: /^(hand|wrist)/i, side: 'L' },
@@ -28638,11 +28646,11 @@ var SLOTS = [
   { id: 'farmR',  re: /forearm|lower.?arm/i, side: 'R' },
   { id: 'handR',  re: /^(hand|wrist)/i, side: 'R' },
   { id: 'thighL', re: /thigh|upper.?leg/i, side: 'L' },
-  { id: 'shinL',  re: /^(DEF-)?shin$|lower.?leg/i, side: 'L' },
-  { id: 'footL',  re: /^(DEF-)?foot$/i, side: 'L' },
+  { id: 'shinL',  re: /^(DEF-)?shin$$|lower.?leg/i, side: 'L' },
+  { id: 'footL',  re: /^(DEF-)?foot$$/i, side: 'L' },
   { id: 'thighR', re: /thigh|upper.?leg/i, side: 'R' },
-  { id: 'shinR',  re: /^(DEF-)?shin$|lower.?leg/i, side: 'R' },
-  { id: 'footR',  re: /^(DEF-)?foot$/i, side: 'R' }
+  { id: 'shinR',  re: /^(DEF-)?shin$$|lower.?leg/i, side: 'R' },
+  { id: 'footR',  re: /^(DEF-)?foot$$/i, side: 'R' }
 ];
 /* HumanoidCore canonical name -> ragdoll slot. */
 var CANON2SLOT = {
@@ -28663,7 +28671,7 @@ var FALLBACK_RADIUS = {
 };
 var RADIUS_MIN = 0.03, RADIUS_MAX = 0.22;
 function sideRe(s) {
-  return s === 'L' ? /(\.L$|_L$|\.l$|Left|_left)/ : /(\.R$|_R$|\.r$|Right|_right)/;
+  return s === 'L' ? /(\.L$$|_L$$|\.l$$|Left|_left)/ : /(\.R$$|_R$$|\.r$$|Right|_right)/;
 }
 function findBoneRegex(bones, def) {
   var c = bones.filter(function (b) {
@@ -28697,18 +28705,18 @@ var SLOT_STEMS = {
 function stemOf(name) {
   var s = String(name || '').toLowerCase();
   s = s.replace(/^def-/, '').replace(/^mixamorig:/, '').replace(/^.*\|/, '');
-  s = s.replace(/[\s_\-.]+(l|r|left|right)$/, '').replace(/^(l|r|left|right)[\s_\-.]*/, '');
+  s = s.replace(/[\s_\-.]+(l|r|left|right)$$/, '').replace(/^(l|r|left|right)[\s_\-.]*/, '');
   s = s.replace(/[^a-z0-9]/g, '');
   return s;
 }
 function sideOf(name) {
-  if (/(\.L$|_L$|\.l$|Left|_left)/.test(name)) return 'L';
-  if (/(\.R$|_R$|\.r$|Right|_right)/.test(name)) return 'R';
+  if (/(\.L$$|_L$$|\.l$$|Left|_left)/.test(name)) return 'L';
+  if (/(\.R$$|_R$$|\.r$$|Right|_right)/.test(name)) return 'R';
   return null;
 }
 function exactStemBone(bones, slotId) {
   var stems = SLOT_STEMS[slotId] || [slotId];
-  var wantSide = /L$/.test(slotId) ? 'L' : (/R$/.test(slotId) ? 'R' : null);
+  var wantSide = /L$$/.test(slotId) ? 'L' : (/R$$/.test(slotId) ? 'R' : null);
   for (var i = 0; i < bones.length; i++) {
     var b = bones[i];
     if (stems.indexOf(stemOf(b.name)) < 0) continue;
@@ -28717,7 +28725,7 @@ function exactStemBone(bones, slotId) {
       /* side-less limb bone (knight: 'upperarml') — the stem already
        * carries the side letter; accept only if the raw name ends with it */
       var raw = String(b.name).toLowerCase();
-      if (wantSide === 'L' ? !/l$/.test(raw) : !/r$/.test(raw)) continue;
+      if (wantSide === 'L' ? !/l$$/.test(raw) : !/r$$/.test(raw)) continue;
     }
     return b;
   }
@@ -31415,7 +31423,7 @@ function attach(THREE, root, preset, opts) {
       try {
         var baseUrl = opts.fsmpBaseUrl;
         if (!baseUrl && preset.fsmp.modules && preset.fsmp.modules.core) {
-          baseUrl = preset.fsmp.modules.core.replace(/[^/]+$/, '');
+          baseUrl = preset.fsmp.modules.core.replace(/[^/]+$$/, '');
         }
         var f = await FSMP.attach(THREE, mesh, baseUrl ? { baseUrl: baseUrl } : {});
         handle.fsmp = f;
@@ -32229,7 +32237,7 @@ var ALIASES = {
 /* names never exposed as controls (explicit/anatomical morphs are out of scope) */
 var EXPLICIT = /puss|anus|anal|vagin|genital|penis|nipple|areola|clit|labia|erect|arous|squirt/i;
 function isExplicit(name) { return EXPLICIT.test(String(name)); }
-function norm(n) { return String(n).toLowerCase().replace(/^(blendshape\d*\.|shapekey_|morph_)/, '').replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, ''); }
+function norm(n) { return String(n).toLowerCase().replace(/^(blendshape\d*\.|shapekey_|morph_)/, '').replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_').replace(/^_|_$$/g, ''); }
 /* morphNames: array (index -> name). Returns { channel: index } */
 function resolve(morphNames) {
   var byNorm = {}, out = {};
@@ -33827,7 +33835,7 @@ function getProfile(characterId){
 function listRegions(){ return FACE_REGIONS.map(function(r){ return { id: r.id, label: r.label, hint: r.hint }; }); }
 function listPatterns(){ return FACE_PATTERNS.map(function(p){ return { id: p.id, label: p.label, hint: p.hint, file: p.file }; }); }
 function listPresets(){ return CANON_PRESETS.map(function(p){ return { id: p.id, label: p.label, characterId: p.characterId, description: p.description, canonLocked: p.canonLocked }; }); }
-var HEX_RE = /^#[0-9a-fA-F]{6}$/;
+var HEX_RE = /^#[0-9a-fA-F]{6}$$/;
 function validateLayers(layers){
   var errors = [];
   if (!Array.isArray(layers)) return ['layers is not an array'];
@@ -33892,7 +33900,7 @@ FacePaintPainter.prototype.loadPattern = function(file, publicBase){
     var img = new Image();
     img.onload = function(){ self.patternCache[key] = img; resolve(img); };
     img.onerror = function(){ reject(new Error('Failed to load face-paint pattern: ' + key)); };
-    img.src = (publicBase ? publicBase.replace(/\/$/, '') + '/' : '') + file;
+    img.src = (publicBase ? publicBase.replace(/\/$$/, '') + '/' : '') + file;
   });
 };
 FacePaintPainter.prototype.paint = function(layers, patternDefs, publicBase){
@@ -34444,7 +34452,7 @@ function findBoneForAttach(root, boneName, slot){
       if (!found && o.isBone && o.name === boneName) found = o;
     });
     if (found) return found;
-    var re = new RegExp(boneName.replace(/[.*+?^${}()|[\]\\]/g, '\\$$&'), 'i');
+    var re = new RegExp(boneName.replace(/[.*+?^$${}()|[\]\\]/g, '\\$$&'), 'i');
     root.traverse(function(o){
       if (!found && o.isBone && re.test(o.name)) found = o;
     });

@@ -53,15 +53,15 @@ function __jolt(){ try{ if (typeof JOLT !== 'undefined' && JOLT) return JOLT; }c
 }(__pppRoot, function () {
 'use strict';
 var ROLES = [
-  ['hips', /^(hips?|pelvis|root)$/],
-  ['chest', /^(chest|upper_?chest|spine_?0?[23]|spine_00[23])$/], ['spine', /^spine(_?0?[01])?$/],
-  ['neck', /^neck/], ['head', /^head$/],
-  ['upperArm', /^(upper_?arm|arm)$/], ['lowerArm', /^(lower_?arm|fore_?arm)$/], ['hand', /^hand$/],
-  ['upperLeg', /^(upper_?leg|thigh|up_?leg)$/], ['lowerLeg', /^(lower_?leg|shin|calf|leg)$/], ['foot', /^(foot|ankle)$/],
-  ['shoulder', /^(shoulder|clavicle)$/], ['tail', /^tail/]
+  ['hips', /^(hips?|pelvis|root)$$/],
+  ['chest', /^(chest|upper_?chest|spine_?0?[23]|spine_00[23])$$/], ['spine', /^spine(_?0?[01])?$$/],
+  ['neck', /^neck/], ['head', /^head$$/],
+  ['upperArm', /^(upper_?arm|arm)$$/], ['lowerArm', /^(lower_?arm|fore_?arm)$$/], ['hand', /^hand$$/],
+  ['upperLeg', /^(upper_?leg|thigh|up_?leg)$$/], ['lowerLeg', /^(lower_?leg|shin|calf|leg)$$/], ['foot', /^(foot|ankle)$$/],
+  ['shoulder', /^(shoulder|clavicle)$$/], ['tail', /^tail/]
 ];
 function stripPrefix(name) {
-  return String(name).replace(/^(mixamorig\d*:?|DEF-|ORG-|MCH-|CC_Base_|Bip0?1_?)/i, '').replace(/[._]?x$/, '');
+  return String(name).replace(/^(mixamorig\d*:?|DEF-|ORG-|MCH-|CC_Base_|Bip0?1_?)/i, '').replace(/[._]?x$$/, '');
 }
 function roleOf(base) {
   base = base.toLowerCase().replace(/[ .-]/g, '_');
@@ -72,15 +72,15 @@ function roleOf(base) {
  * (GLTFLoader strips dots: thighL, thighl, spine001). */
 function normalize(name) {
   var side = null, n = stripPrefix(name);
-  var m = n.match(/[._ -](l|r|left|right)$/i) || n.match(/^(l|r)[._ -]/i);
+  var m = n.match(/[._ -](l|r|left|right)$$/i) || n.match(/^(l|r)[._ -]/i);
   if (m) { side = m[1][0].toLowerCase() === 'l' ? 'left' : 'right'; n = n.replace(m[0], ''); }
   else if (/^left/i.test(n)) { side = 'left'; n = n.slice(4); }
   else if (/^right/i.test(n)) { side = 'right'; n = n.slice(5); }
   else {
-    var g = n.match(/^(.*[a-z])([LlRr])$/);
+    var g = n.match(/^(.*[a-z])([LlRr])$$/);
     if (g && roleOf(g[1])) { side = g[2].toLowerCase() === 'l' ? 'left' : 'right'; n = g[1]; }
   }
-  if (!m && !side) n = n.replace(/^spine(\d{3})$/i, 'spine_$1');
+  if (!m && !side) n = n.replace(/^spine(\d{3})$$/i, 'spine_$$1');
   return { side: side, base: n.toLowerCase().replace(/[ .-]/g, '_') };
 }
 function classify(name) {
@@ -239,12 +239,12 @@ function classifyCanonical(name) {
   var base = nm.base, side = nm.side;
   if (base === 'jaw' || base === 'jawbone') return 'jaw';
   if (side && (base === 'eye' || base === 'eye_ball' || base === 'eyeball')) return side + 'Eye';
-  if (side && /^(toe|toes|ball|foot_toes)$/.test(base)) return side + 'Toes';
+  if (side && /^(toe|toes|ball|foot_toes)$$/.test(base)) return side + 'Toes';
   if (base === 'chest') return 'chest';
   if (base === 'upper_chest') return 'upperChest';
   if (/^spine/.test(base)) return '__spine__'; // assigned by chain depth in resolve()
   if (side) {
-    var fm = base.match(/^(?:f_)?(thumb|index|middle|ring|little|pinky)[._]?0?([1-4])$/);
+    var fm = base.match(/^(?:f_)?(thumb|index|middle|ring|little|pinky)[._]?0?([1-4])$$/);
     if (fm) {
       var finger = fm[1] === 'pinky' ? 'Little' : fm[1][0].toUpperCase() + fm[1].slice(1);
       var idx = parseInt(fm[2], 10);
