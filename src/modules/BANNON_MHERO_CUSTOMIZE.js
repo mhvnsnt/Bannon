@@ -189,7 +189,7 @@ function getProfile(characterId){
 function listRegions(){ return FACE_REGIONS.map(function(r){ return { id: r.id, label: r.label, hint: r.hint }; }); }
 function listPatterns(){ return FACE_PATTERNS.map(function(p){ return { id: p.id, label: p.label, hint: p.hint, file: p.file }; }); }
 function listPresets(){ return CANON_PRESETS.map(function(p){ return { id: p.id, label: p.label, characterId: p.characterId, description: p.description, canonLocked: p.canonLocked }; }); }
-var HEX_RE = /^#[0-9a-fA-F]{6}$/;
+var HEX_RE = /^#[0-9a-fA-F]{6}$$/;
 function validateLayers(layers){
   var errors = [];
   if (!Array.isArray(layers)) return ['layers is not an array'];
@@ -254,7 +254,7 @@ FacePaintPainter.prototype.loadPattern = function(file, publicBase){
     var img = new Image();
     img.onload = function(){ self.patternCache[key] = img; resolve(img); };
     img.onerror = function(){ reject(new Error('Failed to load face-paint pattern: ' + key)); };
-    img.src = (publicBase ? publicBase.replace(/\/$/, '') + '/' : '') + file;
+    img.src = (publicBase ? publicBase.replace(/\/$$/, '') + '/' : '') + file;
   });
 };
 FacePaintPainter.prototype.paint = function(layers, patternDefs, publicBase){
@@ -807,7 +807,7 @@ function findBoneForAttach(root, boneName, slot){
       if (!found && o.isBone && o.name === boneName) found = o;
     });
     if (found) return found;
-    var re = new RegExp(boneName.replace(/[.*+?^${}()|[\]\\]/g, '\\$$&'), 'i');
+    var re = new RegExp(boneName.replace(/[.*+?^$${}()|[\]\\]/g, '\\$$&'), 'i');
     root.traverse(function(o){
       if (!found && o.isBone && re.test(o.name)) found = o;
     });
