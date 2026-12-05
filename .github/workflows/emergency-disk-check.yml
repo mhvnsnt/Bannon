@@ -22,20 +22,19 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Force build in throwaway workspace and diff
+      - name: Rest of diff and source locations
         shell: bash
         run: |
           set +e
-          echo "=== DF ==="
-          df -h /
           cp BANNON_v150.html /tmp/committed_dist.html
-          echo "=== FORCE BUILD ==="
-          node scripts/build_web.cjs --force 2>&1 | head -10
-          echo "=== DIFF STAT ==="
+          node scripts/build_web.cjs --force > /dev/null 2>&1
           diff /tmp/committed_dist.html BANNON_v150.html > /tmp/d.txt
-          wc -l /tmp/d.txt
-          grep -c '^[<>]' /tmp/d.txt
-          echo "=== DIFF HUNKS ==="
-          head -200 /tmp/d.txt
+          echo "=== DIFF LINES 201 TO END ==="
+          tail -n +201 /tmp/d.txt | head -650
+          echo "=== WHERE THE BUILD SIDE LIVES ==="
+          grep -c 'FY()-0.85' BANNON_v150.src.html src/modules/*.js 2>/dev/null | grep -v ':0$'
+          grep -c -- '-0.85' BANNON_v150.src.html src/modules/*.js 2>/dev/null | grep -v ':0$'
+          grep -c 'ZONE_Y.FLOOR:-0.85' BANNON_v150.src.html src/modules/*.js 2>/dev/null | grep -v ':0$'
+          grep -l 'if (jb.tgt){' src/modules/*.js BANNON_v150.src.html 2>/dev/null
           echo "=== DONE ==="
           exit 0
