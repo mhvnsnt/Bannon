@@ -1,0 +1,73 @@
+
+=== run 2026-11-24T13:54:59Z ===
+Manifest: 955 files, 23.2 MB
+Parent commit: 09d7e9a6be0b (branch tip)
+Blob state: 10560 already uploaded, resuming.
+  blobs 100/-9605 uploaded (rate left: 4898)
+  blobs 200/-9605 uploaded (rate left: 4798)
+  blobs 300/-9605 uploaded (rate left: 4698)
+  blobs 400/-9605 uploaded (rate left: 4598)
+  blobs 500/-9605 uploaded (rate left: 4498)
+  blobs 600/-9605 uploaded (rate left: 4398)
+  blobs 700/-9605 uploaded (rate left: 4298)
+  blobs 800/-9605 uploaded (rate left: 4198)
+  blobs 900/-9605 uploaded (rate left: 4098)
+  blobs done: 955 total (10560 resumed + 955 uploaded)
+  settling 150s for blob replication before building trees...
+  tree 404 (transient?) for teardown/aki-n64/clips/revenge — retry 1/5 after 10s
+Traceback (most recent call last):
+  File "/home/hatch/workspace/disk-clear/api_push.py", line 74, in api
+    with urllib.request.urlopen(req, timeout=180) as resp:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 215, in urlopen
+    return opener.open(url, data, timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 521, in open
+    response = meth(req, response)
+               ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 630, in http_response
+    response = self.parent.error(
+               ^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 559, in error
+    return self._call_chain(*args)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 492, in _call_chain
+    result = func(*args)
+             ^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 639, in http_error_default
+    raise HTTPError(req.full_url, code, msg, hdrs, fp)
+urllib.error.HTTPError: HTTP Error 422: Unprocessable Entity
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/hatch/workspace/disk-clear/api_push.py", line 486, in <module>
+    main()
+  File "/home/hatch/workspace/disk-clear/api_push.py", line 361, in main
+    built[d] = create_tree(payload, d or "(root)")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/hatch/workspace/disk-clear/api_push.py", line 317, in create_tree
+    _, t = api("POST", f"/repos/{args.repo}/git/trees", payload)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/hatch/workspace/disk-clear/api_push.py", line 84, in api
+    body = e.read().decode("utf-8", "replace")
+           ^^^^^^^^
+  File "/usr/lib/python3.12/tempfile.py", line 638, in func_wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/http/client.py", line 500, in read
+    s = self._safe_read(self.length)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/http/client.py", line 650, in _safe_read
+    raise IncompleteRead(data, amt - len(data))
+http.client.IncompleteRead: IncompleteRead(0 bytes read, 333 more expected)
+
+=== run 2026-11-24T14:04:47Z ===
+Manifest: 955 files, 23.2 MB
+Parent commit: 09d7e9a6be0b (branch tip)
+Blob state: 11515 already uploaded, resuming.
+  blobs done: 955 total (11515 resumed + 0 uploaded)
+Tree: f8d206d85d62de007795d17493318dc15cb3d3ea (bottom-up, 5 subtrees)
+  settling 60s for tree replication before creating the commit...
+Commit: 2b11e2132a3b79f1dd38904061c44610a96e6213
+Branch muse/land-aki-n64-r3 updated.
