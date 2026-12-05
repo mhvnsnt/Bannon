@@ -1,0 +1,25 @@
+# G3 push plan — 27 batches, run in chunks of 2 per exec call (~2-4 min each).
+# Base: muse/wrestling-arcade @ 91df67d142 (re-checked 13:2x EST).
+# Branch: muse/landing-r2-variants is G2; G3 branch is muse/landing-r2-koc2.
+# First chunk creates the branch (no --resume); all later chunks --resume.
+# Last chunk (tex-11) adds --create-pr.
+# Common args: --repo mhvnsnt/Bannon --base muse/wrestling-arcade
+#   --branch muse/landing-r2-koc2 --blob-state blob-state-g3.jsonl
+#   --state-file state-g3.tsv --workers 4
+# Run from ~/workspace/landing-round2-2026-11-23/lane-creator, tee -a push.log.
+#
+# Chunk A: g3-misc (93, creates branch) + g3-glb-1 (107)
+# Chunk B: g3-glb-2 (48) + g3-glb_fullcolor-1 (75)
+# Chunk C: g3-glb_fullcolor-2 (67) + g3-glb_tex (67)
+# Chunk D: g3-mdl-1 (150) + g3-mdl-2 (88)
+# Chunk E: g3-headshots-1 (150) + g3-headshots-2 (5)
+# Chunk F: g3-headshots_color-1 (150) + g3-headshots_color-2 (5)
+# Chunk G: g3-portraits-1 (150) + g3-portraits-2 (5)
+# Chunk H: g3-portraits_color-1 (150) + g3-portraits_color-2 (5)
+# Chunk I: g3-tex-1 (150) + g3-tex-2 (150)
+# Chunk J: g3-tex-3 (150) + g3-tex-4 (150)
+# Chunk K: g3-tex-5 (150) + g3-tex-6 (150)
+# Chunk L: g3-tex-7 (150) + g3-tex-8 (150)
+# Chunk M: g3-tex-9 (150) + g3-tex-10 (150)
+# Chunk N: g3-tex-11 (131) + --create-pr --pr-title "Land KoC2 renders (round 2, G3): 2946 files" --pr-body-file pr-body-g3.md
+# Messages: "Landing R2 G3: koc2 <group> (<n> files)"
