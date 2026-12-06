@@ -1,0 +1,94 @@
+# CircleCI — parallel backup CI for Bannon.
+#
+# This is a SECOND system that runs the same main checks as the GitHub
+# Actions workflows. It is NOT automatic failover: if GitHub Actions dies,
+# CircleCI does not take over by itself — someone still has to look at
+# CircleCI and act on it. GitHub Actions on the Oracle self-hosted runners
+# (oracle-bannon, labels bannon,bannon-x64) remains the primary CI.
+#
+# BLOCKED until connected: the CircleCI org + GitHub connection needs Mars's
+# own OAuth tap in a browser (CircleCI web app -> connect GitHub org
+# mhvnsnt). Until that tap happens this config does nothing.
+#
+# NOTE: Bannon is a very large repo. CircleCI's checkout step clones it;
+# first runs may be slow. If checkout becomes the bottleneck, switch the
+# jobs to a shallow sparse checkout of the paths each job needs (the same
+# sparse-checkout lists the GitHub workflows use).
+
+version: 2.1
+
+executors:
+  node18:
+    docker:
+      - image: cimg/node:18.20
+  node20:
+    docker:
+      - image: cimg/node:20.18
+
+jobs:
+  # Mirrors .github/workflows/build.yml (build-node-backend) and
+  # .github/workflows/deploy.yml (build gate): npm ci + npm run build.
+  build-node-backend:
+    executor: node18
+    steps:
+      - checkout
+      - run:
+          name: Install dependencies
+          command: npm ci
+      - run:
+          name: Compile TypeScript
+          command: npm run build
+
+  # Mirrors .github/workflows/build.yml (verify-unreal-wiring):
+  # every module holding C++ must be declared, every declared module
+  # must have a Build.cs.
+  verify-unreal-wiring:
+    executor: node18
+    steps:
+      - checkout
+      - run:
+          name: Verify module wiring
+          command: node scripts/verify_unreal_modules.cjs
+
+  # Mirrors .github/workflows/integrity.yml: fails if a shipped BANNON
+  # system was clobbered.
+  integrity:
+    executor: node20
+    steps:
+      - checkout
+      - run:
+          name: Verify no shipped system was clobbered
+          command: node scripts/verify_integrity.cjs
+
+  # Mirrors the core of .github/workflows/integration-gate.yml: reject
+  # unresolved merge markers, then the locomotion / IK / physics
+  # pose-writer audits.
+  integration-gate:
+    executor: node20
+    steps:
+      - checkout
+      - run:
+          name: Reject unresolved merge markers
+          command: |
+            if grep -rn --exclude-dir=.git -E '^(<{7}|={7}|>{7})' . ; then
+              echo "Unresolved merge markers found" >&2
+              exit 1
+            fi
+      - run:
+          name: Locomotion authority audit
+          command: node tools/audit_locomotion_authority.cjs
+      - run:
+          name: IK target-writer audit
+          command: node tools/audit_ik_target_writers.cjs
+      - run:
+          name: Physics pose-writer audit
+          command: node tools/audit_physics_pose_writers.cjs
+
+workflows:
+  version: 2
+  bannon-checks:
+    jobs:
+      - build-node-backend
+      - verify-unreal-wiring
+      - integrity
+      - integration-gate

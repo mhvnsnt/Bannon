@@ -9,7 +9,7 @@ on:
 jobs:
   build-node-backend:
     name: Build Node.js Backend
-    runs-on: ${{ vars.BANNON_RUNNER || 'ubuntu-latest' }}
+    runs-on: [self-hosted, bannon]
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -36,7 +36,7 @@ jobs:
 
   verify-unreal-wiring:
     name: Verify Unreal Module Wiring
-    runs-on: ${{ vars.BANNON_RUNNER || 'ubuntu-latest' }}
+    runs-on: [self-hosted, bannon]
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -73,7 +73,7 @@ jobs:
     # Until then the job is SKIPPED, which is the honest state — not a pass, and not a permanent
     # red that means nothing.
     if: ${{ vars.UNREAL_RUNNER_AVAILABLE == 'true' }}
-    runs-on: [self-hosted, unreal]
+    runs-on: [self-hosted, bannon-x64]
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4

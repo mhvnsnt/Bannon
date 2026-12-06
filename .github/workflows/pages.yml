@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ${{ vars.BANNON_RUNNER || 'ubuntu-latest' }}
+    runs-on: [self-hosted, bannon]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -132,7 +132,7 @@ jobs:
 
   deploy:
     needs: build
-    runs-on: ${{ vars.BANNON_RUNNER || 'ubuntu-latest' }}
+    runs-on: [self-hosted, bannon]
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

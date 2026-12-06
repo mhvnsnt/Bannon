@@ -9,7 +9,7 @@ on:
 jobs:
   build-node-backend:
     name: Build Node.js Backend
-    runs-on: ${{ vars.BANNON_RUNNER || 'ubuntu-latest' }}
+    runs-on: [self-hosted, bannon]
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -42,7 +42,7 @@ jobs:
     # This job needs a self-hosted runner with the engine installed. Re-enable by deleting the
     # `if: false` line once that exists.
     if: false
-    runs-on: ${{ vars.BANNON_RUNNER || 'ubuntu-latest' }}
+    runs-on: [self-hosted, bannon]
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4

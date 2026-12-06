@@ -3,7 +3,7 @@ name: BANNON Integrity
 on: [push, pull_request]
 jobs:
   integrity:
-    runs-on: ${{ vars.BANNON_RUNNER || 'ubuntu-latest' }}
+    runs-on: [self-hosted, bannon]
     steps:
       - uses: actions/checkout@v4
         with:

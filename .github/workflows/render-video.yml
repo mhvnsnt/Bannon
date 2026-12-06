@@ -8,7 +8,7 @@ on:
         default: 'stage_pyro'
 jobs:
   render:
-    runs-on: ${{ vars.BANNON_RUNNER || 'ubuntu-latest' }}
+    runs-on: [self-hosted, bannon]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
