@@ -85,7 +85,17 @@ function PROBE(){
   const B = () => { const k = PL.bucket + '/' + (PL.state || '?');
     return PL.b[k] || (PL.b[k] = { frames:0, lagSum:0, lagN:0, lagMax:0, lagLimbSum:0, lagLimbN:0,
       lagClipSum:0, lagClipN:0, lagProcSum:0, lagProcN:0,
-      clip:0, proc:0, boneFrames:0, allClip:0, allTot:0, writes:{}, multi:0, multiBones:{}, rafMs:0, rafN:0 }); };
+      clip:0, proc:0, boneFrames:0, allClip:0, allTot:0, writes:{}, multi:0, multiBones:{}, rafMs:0, rafN:0,
+      flipFrames:0, flips:0, flipBones:{}, restSnaps:0, restSnapBones:{},
+      final:{}, finalN:0, finalBones:{}, zig:0, zigBones:{}, dp0:null, dp1:null }); };
+  // ---- E. WHO HAS THE LAST WORD. A bone written by three systems in one frame shows only the LAST
+  // write. Counting writers says how crowded a bone is; this says which system the player is actually
+  // LOOKING at, per bone, per frame. Keyed by SOURCE LINE only: one call like
+  // `q.copy(rest).multiply(rq)` fires the change callback twice from the same line at two columns, and
+  // keying by line:column counted that single write as two authorities fighting (it inflated the
+  // 2K twist bones into the most "contested" bones in the body — an instrument artifact).
+  PL.lastW = {};
+  PL.lineOf = function(key){ return String(key).split(':')[0]; };
 
   PL.setPixels = function(on){
     PL.pixels = !!on;
@@ -149,9 +159,10 @@ function PROBE(){
             // frame is the call site.
             const st = new Error().stack || '';
             const m = st.split('\n').find(function(L){ return L.indexOf('BANNON_v150.html:') > 0; });
-            const key = m ? (m.match(/BANNON_v150\.html:(\d+):(\d+)/) || [,'?','?']).slice(1).join(':') : 'vendor';
+            const key = m ? ((m.match(/BANNON_v150\.html:(\d+):(\d+)/) || [,'?'])[1]) : 'vendor';
             const b = B();
             b.writes[key] = (b.writes[key] || 0) + 1;
+            PL.lastW[name] = key;
             const fk = name + '|' + PL.frame;
             if (!PL.__seenFrame) PL.__seenFrame = {};
             const rec = PL.__seenFrame[fk] || (PL.__seenFrame[fk] = {});
@@ -162,8 +173,17 @@ function PROBE(){
         if (prev) prev.call(q);
       });
     });
-    PL.boneUuids = {};
-    p.model.traverse(function(o){ if (o.isBone) PL.boneUuids[o.name] = o.uuid; });
+    PL.boneUuids = {}; PL.boneRefs = []; PL.hist = {};
+    p.model.traverse(function(o){ if (o.isBone){ PL.boneUuids[o.name] = o.uuid; PL.boneRefs.push(o); } });
+    // BIND rest per bone, read from the skeleton itself (never the live pose), for the rest-snap test.
+    PL.rest = {};
+    p.model.traverse(function(o){ if (o.isSkinnedMesh && o.skeleton){ const sk = o.skeleton;
+      sk.bones.forEach(function(bn, i){ if (PL.rest[bn.uuid]) return; try{
+        const inv = sk.boneInverses[i].clone().invert(); const par = bn.parent;
+        let pw = new THREE.Matrix4();
+        if (par && par.isBone){ const j = sk.bones.indexOf(par); if (j >= 0) pw = sk.boneInverses[j].clone().invert(); }
+        const local = pw.clone().invert().multiply(inv); const q = new THREE.Quaternion(); local.decompose(new THREE.Vector3(), q, new THREE.Vector3());
+        PL.rest[bn.uuid] = q; }catch(e){} }); } });
     PL.bones = n; PL.wired = n > 0;
     return PL.wired;
   }
@@ -204,6 +224,42 @@ function PROBE(){
       let allClip = 0, allTot = 0;
       for (const bn in PL.boneUuids){ allTot++; if ((drv[PL.boneUuids[bn]] || 0) > 0.5) allClip++; }
       b.allClip += allClip; b.allTot += allTot;
+      // ---- D. SNAP-BACK ("resetting every frame"). The probe's rAF runs BEFORE the engine's each frame,
+      // so what the bones hold here is the FINAL pose of the previous frame. A bone that moves > 20 deg
+      // in one frame and is back within 6 deg of where it was two frames ago did not animate — it was
+      // written to two different places on alternate frames. And a bone sitting on its BIND rest while
+      // both neighbouring frames are > 20 deg away was reset to rest for one frame.
+      // E. tally the LAST writer of every bone written since the previous tick (= the pose on screen).
+      for (const nm in PL.lastW){ const k = PL.lastW[nm]; b.final[k] = (b.final[k] || 0) + 1; b.finalN++;
+        const fb = b.finalBones[k] || (b.finalBones[k] = {}); fb[nm] = (fb[nm] || 0) + 1; }
+      PL.lastW = {};
+      // DE-POP clamps since the last tick (BANNON_ANIMFIX exports its live DEPOP object; both bodies).
+      try{ const D = window.BANNON_ANIMFIX && window.BANNON_ANIMFIX.depop;
+        if (D){ if (PL.dpLast){ b.dpClamped = (b.dpClamped || 0) + (D.clamped - PL.dpLast.c); b.dpChain = (b.dpChain || 0) + (D.chainHits - PL.dpLast.h); }
+          PL.dpLast = { c: D.clamped, h: D.chainHits }; } }catch(e){}
+      if (PL.boneRefs){
+        b.flipFrames++;
+        const ang = function(a, c){ let d = Math.abs(a.x*c.x + a.y*c.y + a.z*c.z + a.w*c.w); if (d > 1) d = 1; return 2*Math.acos(d)*57.2958; };
+        for (let i = 0; i < PL.boneRefs.length; i++){
+          const bn = PL.boneRefs[i], q = bn.quaternion.clone(), h = PL.hist[bn.uuid] || (PL.hist[bn.uuid] = []);
+          if (h.length === 2){
+            const d1 = ang(h[1], q), back = ang(h[0], q), away = ang(h[0], h[1]);
+            if (away > 20 && back < 6){ b.flips++; b.flipBones[bn.name] = (b.flipBones[bn.name] || 0) + 1; }
+            const r = PL.rest[bn.uuid];
+            if (r && ang(h[1], r) < 3 && ang(h[0], h[1]) > 20 && d1 > 20){ b.restSnaps++; b.restSnapBones[bn.name] = (b.restSnapBones[bn.name] || 0) + 1; }
+            // ZIG-ZAG (shimmer). A rate limiter downstream caps a two-writer flip under the 20-degree flip
+            // bar, so the fight survives as a small back-and-forth every frame instead. Detect REVERSAL:
+            // two consecutive frame deltas, each > 4 deg, turning about opposite axes.
+            const da = h[1].clone().multiply(h[0].clone().invert()), db = q.clone().multiply(h[1].clone().invert());
+            if (da.w < 0){ da.x=-da.x; da.y=-da.y; da.z=-da.z; da.w=-da.w; }
+            if (db.w < 0){ db.x=-db.x; db.y=-db.y; db.z=-db.z; db.w=-db.w; }
+            const aa = 2*Math.acos(Math.min(1, da.w))*57.2958, ab = 2*Math.acos(Math.min(1, db.w))*57.2958;
+            if (aa > 4 && ab > 4){ const la = Math.hypot(da.x,da.y,da.z) || 1, lb = Math.hypot(db.x,db.y,db.z) || 1;
+              if ((da.x*db.x + da.y*db.y + da.z*db.z) / (la*lb) < -0.5){ b.zig++; b.zigBones[bn.name] = (b.zigBones[bn.name] || 0) + 1; } }
+          }
+          h.push(q); if (h.length > 2) h.shift();
+        }
+      }
       PL.frame++;
       PL.__seenFrame = {};          // the multi-writer test is PER FRAME; reset the window
     }catch(e){ if (PL.errs.length < 6) PL.errs.push('tick:' + String(e && e.message).slice(0,90)); }
@@ -223,9 +279,11 @@ function PROBE(){
   const port = parseInt(arg('port', String(9600 + Math.floor(Math.random() * 300))), 10);
   const SECS = parseFloat(arg('secs', '6'));
   fs.mkdirSync(OUT, { recursive: true });
+  const REMOTE = arg('url', null);   // --url: measure the HOSTED build the owner plays (through the CONNECT-only agent proxy)
+  const relay = REMOTE ? await require('./http_relay.cjs').start({}) : null;
   const srv = await serve(port);
-  const browser = await chromium.launch({ executablePath: (process.env.BANNON_CHROMIUM || (require('fs').existsSync('/opt/pw-browsers/chromium-1194/chrome-linux/chrome') ? '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' : undefined)),
-    args:['--use-gl=swiftshader','--no-sandbox','--no-proxy-server','--proxy-bypass-list=<-loopback>'] });
+  const browser = await chromium.launch({ ...(relay ? { proxy: { server: relay.url, bypass: '127.0.0.1,localhost' } } : {}), executablePath: (process.env.BANNON_CHROMIUM || (require('fs').existsSync('/opt/pw-browsers/chromium-1194/chrome-linux/chrome') ? '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' : undefined)),
+    args: relay ? ['--use-gl=swiftshader','--no-sandbox','--ssl-version-max=tls1.2'] : ['--use-gl=swiftshader','--no-sandbox','--no-proxy-server','--proxy-bypass-list=<-loopback>'] });
   const page = await browser.newPage({ viewport:{ width:412, height:915 } });
   const pageErrors = [];
   page.on('pageerror', e => pageErrors.push(String(e.message).split('\n')[0].slice(0, 160)));
@@ -245,12 +303,22 @@ function PROBE(){
   try{
     if (has('nostateclip')) await page.addInitScript(() => { window.__PL_NOSTATECLIP = true; });
     if (has('noauthority')) await page.addInitScript(() => { window.CLIP_AUTHORITY = false; });
+    // --depopoff: the same build with BANNON_ANIMFIX's per-bone speed cap OFF, so the fights it hides
+    // (two systems writing one bone to two places) are visible to the flip/zig-zag counters again.
+    if (has('depopoff')) await page.addInitScript(() => { window.ANIMFIX_DEPOP = false; });
+    // --notwistfix: control arm for the twist-helper rest fix (BANNON_TWIST rest-relative).
+    if (has('notwistfix')) await page.addInitScript(() => { window.TWIST_REST_RELATIVE = false; });
     await page.addInitScript(PROBE);
-    await page.goto(`http://127.0.0.1:${port}/BANNON_v150.html`, { waitUntil:'domcontentloaded', timeout:60000 });
+    await page.goto(REMOTE || `http://127.0.0.1:${port}/BANNON_v150.html`, { waitUntil:'domcontentloaded', timeout:180000 });
     if (await waitFor(async () => (await gs()) === 'menu', 120000, 'the menu')){
+      if (arg('p1', null)){
+        await page.evaluate(a => { window.__SEQ_SKIP_ALL = true; window.MATCH_SETUP = { p1Name: a[0], p2Name: a[1], p1Control:'YOU', p2Control:'CPU' }; startFight(); },
+          [arg('p1', 'BANNON'), arg('p2', 'VIPER')]);
+      } else {
       await page.evaluate(() => { const b = document.getElementById('btnFight'); if (b) b.click(); });
       await waitFor(() => page.evaluate(() => { const s = document.getElementById('csStart'); return !!(s && s.offsetParent !== null); }), 20000, 'the select screen');
       await page.evaluate(() => { const s = document.getElementById('csStart'); if (s) s.click(); });
+      }
       await waitFor(async () => (await gs()) === 'fight', 40000, 'the match');
     }
     await page.evaluate(() => window.__PL.setPixels(false));
@@ -389,8 +457,18 @@ function PROBE(){
       multiWriterBoneFrames: b.multi,
       topWriters: Object.keys(b.writes).sort((x, y) => b.writes[y] - b.writes[x]).slice(0, 6)
         .map(x => x + ' x' + b.writes[x]),
+      snapBack: { frames: b.flipFrames, flips: b.flips, perBoneFrame: b.flipFrames ? +(b.flips / Math.max(1, b.flipFrames * (report.bones || 1))).toFixed(5) : null,
+        topFlipping: Object.keys(b.flipBones || {}).sort((x, y) => b.flipBones[y] - b.flipBones[x]).slice(0, 8).map(x => x + ' x' + b.flipBones[x]),
+        restSnaps: b.restSnaps, topRestSnaps: Object.keys(b.restSnapBones || {}).sort((x, y) => b.restSnapBones[y] - b.restSnapBones[x]).slice(0, 6).map(x => x + ' x' + b.restSnapBones[x]) },
       topContested: Object.keys(b.multiBones || {}).sort((x, y) => b.multiBones[y] - b.multiBones[x]).slice(0, 6)
-        .map(x => x + ' x' + b.multiBones[x])
+        .map(x => x + ' x' + b.multiBones[x]),
+      // WHO THE PLAYER IS LOOKING AT: share of bone-frames whose LAST write came from each source line.
+      finalAuthority: Object.keys(b.final || {}).sort((x, y) => b.final[y] - b.final[x]).slice(0, 8)
+        .map(x => ({ line: x, share: +(b.final[x] / Math.max(1, b.finalN)).toFixed(3),
+          bones: Object.keys(b.finalBones[x] || {}).sort((p, q) => b.finalBones[x][q] - b.finalBones[x][p]).slice(0, 6) })),
+      zigzag: { reversals: b.zig || 0, perFrame: b.frames ? +((b.zig || 0) / b.frames).toFixed(2) : 0,
+        top: Object.keys(b.zigBones || {}).sort((x, y) => b.zigBones[y] - b.zigBones[x]).slice(0, 8).map(x => x + ' x' + b.zigBones[x]) },
+      depop: { clamped: b.dpClamped || 0, chainHits: b.dpChain || 0, clampedPerFrame: b.frames ? +((b.dpClamped || 0) / b.frames).toFixed(2) : 0 }
     };
   }
   fs.writeFileSync(path.join(OUT, 'pose_ledger.json'), JSON.stringify(report, null, 1));
