@@ -2616,3 +2616,8 @@ every frame ... for every character." Measured with `tools/harness/pose_ledger.c
   cut module files at the wrong boundaries and both ends agree on a build that throws. Repair: restore damaged modules from
   their intact inline twins (only when the damaged file has 0 unique lines); never trim a stray fragment without re-parsing
   the whole block — a fragment can be what balances a truncated neighbour (measured: trim → SyntaxError for the whole block).
+- **THE 2K26 LIBRARY IS ON MAIN — WIRE IT, DON'T REBUILD IT (2026-12-06).** `assets/moves/moveset-2k26/` = real movesets for 673
+  wrestlers (CharMoveSetDataTable, 358 slots, `curated_109` bridge); `assets/moves/2k26/clips-animit/` = 31,521 self-describing
+  decoded clips; `animit-move-map.json` / `move-clip-linkage.json` / `animit-clip-map.json` join them. The playable game reads the
+  moveset library 0 times (the README's "wired" means the React editor). A BAKED `K26_*` clip drives the procedural rig — on a
+  2K body play the ORIGINAL decoded clip natively (ANIMFIX v1.4 ACTION, opt-in until its hand-off jump is fixed).
