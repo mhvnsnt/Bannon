@@ -186214,10 +186214,34 @@ function scanTwist(f){
     if (mm){ var n = parseInt(mm[1], 10); frac = (n === 1) ? 1/3 : (n === 2) ? 2/3 : 0.5; }
     var rest = null;
     try{ rest = (bone.userData && bone.userData.restQuat) ? bone.userData.restQuat.clone() : bone.quaternion.clone(); }catch(e){}
-    targets.push({ bone: bone, parent: parent, child: child, frac: frac, rest: rest, name: nm });
+    /* BIND-RELATIVE TWIST (2026-12-06, Claude engine lane). On the 2K26 template the wrist's BIND rotation
+     * already carries a 90 deg roll about the forearm axis (J_Wrist_L rotation [-0.707,0,0,0.707]), so
+     * reading the child's raw rotation took that built-in roll for a real twist and wrung
+     * H_Elbow_*_tw01 / tw02 by 30 / 60 deg with the arm at rest, every frame, on every 2K body.
+     * MEASURED off the GLB node TRS: rest twist -90 (left) / +90 (right) on all four forearm helpers of
+     * Locomotive, Cody Rhodes and CM Punk; H_Neck_tw 0. Only the twist the child has gained SINCE BIND
+     * drives the helper now. window.TWIST_REST_RELATIVE = false restores the old reading. */
+    var bindRelInv = _twBindRelInv(f.model, parent, child);
+    targets.push({ bone: bone, parent: parent, child: child, frac: frac, rest: rest, name: nm, bindRelInv: bindRelInv });
   });
   f._twist = { targets: targets, scannedAt: Date.now() };
   return f._twist;
+}
+/* child-relative-to-parent rotation at BIND, inverted, read from the skeleton's inverse bind matrices
+ * (exact whatever pose the body is in when it is first scanned); the engine's stored rest is the fallback */
+function _twBindWorld(model, bone){
+  var M = null;
+  try{ model.traverse(function(o){ if (M || !o.isSkinnedMesh || !o.skeleton) return;
+    var i = o.skeleton.bones.indexOf(bone); if (i >= 0 && o.skeleton.boneInverses[i]) M = o.skeleton.boneInverses[i].clone().invert(); }); }catch(e){}
+  return M;
+}
+function _twBindRelInv(model, parent, child){
+  try{
+    var Mp = _twBindWorld(model, parent), Mc = _twBindWorld(model, child);
+    if (Mp && Mc){ var q = new THREE.Quaternion(); Mp.invert().multiply(Mc).decompose(new THREE.Vector3(), q, new THREE.Vector3()); return q.invert(); }
+    var r = child.userData && child.userData.restQuat;
+    return r ? r.clone().invert() : null;
+  }catch(e){ return null; }
 }
 function updateTwist(f){
   if (!TWIST.enabled || !f || !f.model || typeof THREE === 'undefined') return;
@@ -186234,6 +186258,8 @@ function updateTwist(f){
     }catch(e){ continue; }
     /* Relative rotation of child wrt parent (parent space). */
     var qRel = _tmpQ3.copy(qP).invert().multiply(qC);
+    var relBind = !!(t.bindRelInv && window.TWIST_REST_RELATIVE !== false);
+    if (relBind) qRel.multiply(t.bindRelInv);   /* only the rotation gained since bind, still in parent space */
     /* Segment axis in parent space: parent -> child direction. */
     var axis = _tmpV1;
     try{
@@ -186256,7 +186282,9 @@ function updateTwist(f){
       continue;
     }
     var applied = angle * t.frac;
-    var rq = new THREE.Quaternion().setFromAxisAngle(axis, applied);
+    /* the axis is in PARENT space; the helper turns in its own rest frame, so express it there */
+    var ax = axis; if (relBind && t.rest) ax = _tmpV2.copy(axis).applyQuaternion(_tmpQ1.copy(t.rest).invert()).normalize();
+    var rq = new THREE.Quaternion().setFromAxisAngle(ax, applied);
     try{
       if (t.rest) t.bone.quaternion.copy(t.rest).multiply(rq);
       else t.bone.quaternion.copy(rq);
