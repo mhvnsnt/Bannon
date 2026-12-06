@@ -943,3 +943,91 @@ Regression check `python3 tools/harness/anim_qa/check_animfix.py RUN --log RUN.l
   3. **P1 2K reaction coverage fell from 208/228 to 135/238.** This is by design: tie-up now plays only at lockup, and carried or delivered frames belong to the grip glue.
   4. **Viper feet through the mat: 0 → 9 frames** during proxy reactions.
   5. **Pin evidence.** In the pin sheet the camera sits behind the ring post and the referee, so the cover is only partly visible.
+
+## 2026-12-06 — Claude (engine lane): WHY THE BODIES GLITCH, MEASURED ON THE LIVE GAME — and the plan that fixes it for every wrestler
+
+**Owner's question (2026-12-06):** what gets the skeletons, rigs and animations oriented and working, not glitching, not
+"resetting every frame", so every joint — arms, legs, spine, head — does the right thing in every animation, for every character.
+
+### In plain words
+Every frame, too many hands grab the same puppet. Up to six systems write the same bones in the same frame — the old
+string-puppet code (the "procedural retarget"), the engine's mocap player, BannonBot's 2K26 clip player (ANIMFIX), two foot
+planters, the grip solver, and a speed limiter (ANIMFIX DE-POP). Only the LAST one to touch a bone is what you see. When two
+of them disagree the limb jumps, and the speed limiter drags it back toward where it was last frame — that is the hitch, the
+stutter, the punch that never snaps out, the "resetting".
+
+### The numbers (tools/harness/pose_ledger.cjs on http://132.145.194.139/bannon/BANNON_v150.html, 412x915, AI frozen)
+Final authority = which source line wrote each bone LAST in a frame (what the player is looking at). Live build = main ae5c21e.
+
+| body / state | real animation has the last word | old string puppet | speed limiter (DE-POP) | limiter clamps per frame | bone reversals per frame |
+|---|---|---|---|---|---|
+| 2K26 body (Toxin/STING), standing — first seconds of the match | 3% | **61%** | 30% | 2.3 | 0.7 |
+| 2K26 body, walking | **90%** (2K26 walk) | 0% | 2% | 1.1 | 0.7 |
+| 2K26 body, STRIKE (`attack`) | 19% (2K26 + mocap) | **47%** | **34%** | **8.2** | 0.3 |
+| 2K26 body, GRAB | 53% (2K26 tie-up) | 16% | **31%** | **11.4** | 0.6 |
+| 2K26 body, standing later in the match | **91%** (2K26 idle) | 0% | 0% | 0 | 0 |
+| older Mixamo body (BANNON), standing | 27% (mocap) | **44%** | 28% | **12.1** | 1.2 |
+| Mixamo body, walking | 29% | 31% | **40%** | **12.7** | **2.9** |
+| Mixamo body, GRAB | 8% (+8% grip IK) | **59%** | 24% | 5.4 | **4.0** |
+
+Source lines on the live build (187,104 lines): 20988 procedural retarget slerp (updateFighterModel), 20991 hold-to-rest,
+21058/21067 engine clip block, 186537 ANIMFIX 2K26 clip sampler, 186766/186773 ANIMFIX DE-POP clamp + chain budget,
+186808/186840 ANIMFIX foot IK, 96387 BANNON_FOOTIK, 99142 BANNON_GRIPIK (CCDIK), 186080 BANNON_TWIST.
+
+What the numbers say:
+1. **No real animation for strikes on 2K26 bodies.** In `attack`, the 2K26 clip player hands the body back and the old puppet
+   aims the limbs; the engine's mocap clip only reaches spine/neck/head (Mixamo bone names do not resolve on a J_ skeleton).
+2. **The speed limiter is not fixing pops, it is hiding a fight.** 8–12 bones clamped EVERY frame in strikes/grabs on 2K26
+   bodies and in plain standing on Mixamo bodies. A real 2K26 strike is faster than its 900°/s cap with a 1.6x chain budget,
+   so it also slows the real punch.
+3. **The first seconds of every match are the puppet** until the 2K26 idle clip downloads (61% puppet standing early, 0% later).
+4. **Mixamo bodies shimmer** — a bone reverses direction 1–4 times a frame (two owners trading it back and forth).
+5. **Every 2K26 body had wrung forearms** (BANNON_TWIST, see the fix below).
+Instrument notes, so nobody repeats them: writer keys are now SOURCE LINE only (one `q.copy(rest).multiply(rq)` fires the
+change callback twice at two columns — keying by line:column counted one write as two writers, and the 2K twist bones looked
+like the most contested bones in the body); the A→B→A flip counter cannot see a fight under DE-POP (the cap holds every step
+under the 20° flip bar), which is why a zig-zag (direction-reversal) counter and the DE-POP clamp rate were added.
+
+### FIXED THIS PASS — the forearm twist helpers (BANNON_TWIST, tools/attire/BANNON_ATTIRE.js, injected in both HTML files)
+The 2K26 template's wrist BIND rotation already rolls 90° about the forearm axis (J_Wrist_L `[-0.707,0,0,0.707]`). The driver
+read the wrist's raw rotation, took that built-in roll for a real twist, and turned H_Elbow_*_tw01 / tw02 by 30° / 60° with the
+arm hanging still — every frame, on every 2K26 body. Measured off the GLB node TRS (`twist_rest` check): rest twist −90 (left) /
++90 (right) on all four forearm helpers of Locomotive, Cody Rhodes and CM Punk; H_Neck_tw 0. Now only the twist the wrist has
+gained SINCE BIND drives the helpers (bind read from the skeleton's inverse bind matrices; axis expressed in the helper's own
+rest frame). `window.TWIST_REST_RELATIVE = false` restores the old reading. Proof: tools/harness/twist_truth.cjs (A/B in the same
+build, against the live assets via `--swap`) — with the fix every helper follows the wrist's real roll exactly (error 0.0° on all five helpers; 2–9° of real roll in the 2K26 idle). Same build with `TWIST_REST_RELATIVE=false`: helpers wrung 26–56°, error exactly 30° (tw01) / 60° (tw02) = the bind roll × fraction. Sweep (`node tools/model_diag/twist_rest.cjs --sweep assets/models/2k26`): **165 of 205** 2K26 GLBs carry the 90° wrist bind roll, so this was on essentially every 2K26 wrestler. Evidence: `docs/evidence/twist_fix_2026-12-06/`.
+
+### THE PLAN THAT FIXES IT FOR EVERY WRESTLER (the way 2K26 and every pro engine do it) — owner order: 2K26 base first
+1. **One director per bone per frame (an animation graph).** Base clip (stance / walk) → move clip (strike, grapple, layered with
+   a mask) → reaction → THEN the corrections as weighted layers: feet planted, hands on the opponent, then physics/ragdoll. The pose
+   is written ONCE at the end. The old string puppet stops writing to the visible body; it stays as the invisible gameplay /
+   physics skeleton. Gate: final-authority census — puppet share in combat → 0, limiter clamps → ~0, reversals → ~0.
+2. **A real clip for every state and move, on ONE skeleton.** Every wrestler on the 2K26 J_ skeleton with his body shape in the
+   mesh (how 2K does it; 169/171 2K GLBs already share one template). Mixamo / Tripo bodies get the 2K skeleton by weight
+   transfer (tools/model_diag/transfer_weights.cjs, proven p95 0.3131 FAIL → 0.0284 PASS) — then the SAME 2K26 library plays on
+   everybody, no runtime retarget. Strikes are the first gap: bind 2K26 strike clips to the strike moves for 2K bodies
+   (BANNON_K26_COMBAT already binds grapple lift/deliver; the strike pin table exists).
+3. **Hand-offs that blend, not a speed cap.** Inertialization: when one clip hands to another, or to the ragdoll, the difference
+   is carried and decays out over ~0.15 s. Real strikes play at full speed; DE-POP stays only as a teleport safety net.
+4. **Clips on the device before the bell.** Preload each fighter's base set (idle / walk / run / stance / hurt / get-up) during
+   the entrance so the first seconds are never the puppet.
+5. **Close the loop seams at import** (measured walk 18.8°, run 33.6°, guard 35.9° first-to-last-frame jumps — a pop every cycle).
+6. **Keep it fixed:** pose_ledger's final-authority / clamp / reversal numbers become a gate on the self-hosted runner.
+
+### FOUND (P0, next PR): the fold dropped five lines and ~29,000 lines of shipped modules never run on the live game
+Live page error on every load: `OFF_AT_LOAD is not defined @ BANNON_v150.html:49211:15`. The newer copy of BANNON_MOVEMENT
+(the v1.2.0 text at live line ~48974, inside the script block that runs from line 48390 to 78347) lost its first five lines in
+the 2026-12-04/05 fold — `'use strict'`, `var NS`, the `__installed` guard, `var OFF_AT_LOAD = window.BANNON_MOVEMENT_OFF === true;`
+and the CFG merge (the second copy at live line ~157754 still has them). The ReferenceError stops the WHOLE script block, so
+everything after line 49211 up to 78347 never executes. MEASURED on the live page (typeof window.X after the menu loads):
+**BANNON_PERF_BOOT, BANNON_PERF_MATCH, BANNON_PERF_FRAME, BANNON_MATCH_TIER, BANNON_FACEPAINT, BANNON_LADDER_FINISHERS,
+BANNON_SHOWCASE_MATCH, BANNON_WEAPONS_2K are all `undefined`** — the phone performance tiers among them. 21 window names are
+assigned ONLY in that block; 35 more (ACTIVERAGDOLL, MOVEMENT, the PPP_* / MHERO_* / WH_* layers, ARENA/MENU/AUDIO_2K26,
+ENTRANCES, ITEMS, NEWS, PROMOS, RULES) are also assigned by a later copy, which is the one running today. Restoring the five
+lines revives the whole block, which also runs those 35 earlier copies FIRST — so the fix must be measured A/B (page errors,
+module versions, a played match, the phone census) before it lands, not just typed in. Claude takes it as the next PR and
+records the claim on the work board; Muse, the fold is yours — shout on the board if you are mid-edit there.
+
+Also seen (not caused by the twist fix — same rate with it on and off, 7/57 vs 10/67 frames): for ~12–15% of standing frames a
+2K26 body holds both upper arms near horizontal while ANIMFIX's idle clip (hash A55F81B6) is at full weight. Worth an eyes-on
+audition of that clip in the ANIMFIX lane: it may be a flex/taunt idle rather than a neutral stance.

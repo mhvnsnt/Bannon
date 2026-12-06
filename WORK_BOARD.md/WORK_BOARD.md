@@ -15,6 +15,7 @@
 | --- | --- | --- | --- | --- |
 | 2026-12-04 | Muse (owner's main session) | Repo process files only: `WORK_BOARD.md`, `.github/workflows/src-dist-sync.yml`, `AGENTS.md` (new law) | Setting up this board, the per-push sync check, and the look-at-the-other-end law after the two-agent drift | Game files untouched by this change |
 | 2026-12-04 | Muse (owner's main session) | `BANNON_v150.html` + `BANNON_v150.src.html` + `src/modules` (LOCAL copies only, not yet in this repo) | Keep-everything merge of the drifted ends is built and verified in sync locally; un-weaving pass (untangling two interleaved zones so the merged file runs) is in progress locally | Repo copies still drifted until the owner approves landing the merged files |
+| 2026-12-06 | Claude (engine lane) | `tools/attire/BANNON_ATTIRE.js` + its injected copy in `BANNON_v150.src.html` (rebuilt into `BANNON_v150.html`) — BANNON_TWIST only | Twist helpers read the wrist's 90° bind roll as a real twist and wrung every 2K26 forearm 30°/60° at rest; now bind-relative. Plus measuring tools (pose_ledger, twist_truth, twist_rest) | CLOSED same PR. `node scripts/build_web.cjs --check` GREEN (built on main ae5c21e, dist diff = the fix only). Did not touch Muse's 12-04 rows. |
 
 ## Recently closed
 
