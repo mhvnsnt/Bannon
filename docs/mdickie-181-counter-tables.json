@@ -1,0 +1,415 @@
+{
+ "source": "Wrestling Empire 1.8.1 (Android, libil2cpp.so 55,050,088 bytes, Unity 6000.3.25f1, metadata v39) native ARM64 analysis, Bannon repo docs/mdickie-181-native/ (NATIVE-REPORT.md + notes/parry-tables.md + notes/rewind-mutualfall.md + notes/finisher-suddendeath-newfield.md). 1.8.0 baseline: Steam Mono v1.8.0 decompile, docs/godwithin-sources/we-devilwithin/sources/we-decompile/decompiled/Assembly-CSharp/. Method names: 1.8.0 DFOGOCNBECG / 1.8.1 KFHLBCLAEBF (wrestler class). File offsets in libil2cpp.so unless marked VA (VA = file offset + 0x4000).",
+ "blend_driver": {
+  "method_180": "DFOGOCNBECG.FEACEIIIAHK() (DFOGOCNBECG.cs:33133-33300, called once per frame from BBICLKGGIGB() L50219)",
+  "method_181": "KFHLBCLAEBF.DCHAGNHCIJN(int, int=0), map VA 0x180FA68, true entry file 0x180BA68, ends file 0x180C694",
+  "verdict_181": "UNCHANGED \u2014 every constant matches 1.8.0",
+  "constants": {
+   "weight_reset_on_anim_change": 1.5,
+   "weight_floor": 0.5,
+   "weight_decay_per_frame": "1/(rate*2)",
+   "weight_reclamp_when_rate_lt_2xGJGFOKOEANG": 1.0,
+   "framerate_factor": "(1+0.034/dt)/2",
+   "framerate_condition": "fps>30 && unscaledDeltaTime>0.04",
+   "low_rate_branch_dt_gt": 0.035,
+   "rate_floor": "2*GJGFOKOEANG",
+   "layers": "0-3",
+   "watchdog_frames": 200,
+   "watchdog_excluded_anims": [
+    50,
+    54,
+    55
+   ],
+   "watchdog_log": "stuck on same frame"
+  },
+  "duration": "max(base*rate*framerate_factor*weight, base*2*GJGFOKOEANG) where base=(BKCAJIALAPC[new]+BKCAJIALAPC[old])/2 and BKCAJIALAPC[i]=1/NIMHPNKOPAE[i]",
+  "call": "Animator.CrossFade(clipName, duration, layer, currentFrame/clipLength) \u2014 phase-matched start; hard Animator.Play with same args when wrestler count <= 1",
+  "caveat": "GJGFOKOEANG = 1/MCJHGEHEPMD; value 1.0 by structure (MCJHGEHEPMD=1.0 in 1.8.0), not directly verified from 1.8.1 file bytes (runtime static set by cctor)"
+ },
+ "counter_gate_180": {
+  "method": "DFOGOCNBECG.GOIDLMAMLJI(DFOGOCNBECG defender) L44828-45130",
+  "roll": "num2 = 150 - defender.agility(stat[3]); num2 *= size/weight ratio NPOCCMLMFCL (my size/their size x my weight/their weight; weight = 1+(bodyMass+muscleMass)/400); lifts (attacker anim >=1100): num2/=2; defender momentum (defender PLIFAHLHEJJ>0): num2*=2; difficulty 0 (AI defender): num2*=10; difficulty >=4: num2*=0.9; difficulty >=5: num2*=0.9 again; defender grounded: num2/=10; defender weapon (each hand): num2*=5; already paired: num2/=2. Counter fires on uniform roll 0..num2 landing 0-3 (probability ~4/(num2+1)).",
+  "verdict_181": "STRUCTURE VERIFIED, num2 NOT FOUND, difficulty x0.9 ABSENT. Gate is KFHLBCLAEBF.ADNFNNMKIBJ (map VA 0x17FD924, file 0x17F9924). Guards/distance 10.0/facing 90.0/rewind 21.0/Plancha 282/Hurricanrana 280 all match. No 150.0f base, no (0,RoundToInt(num2)) roll, no agility-stat read located in gate or caller KJCPCNJPOMI. 0.9f bit pattern 0x3F666666 appears 0 times in the whole wrestler-class ISIL and 0 times in the gate/caller disassembly \u2014 the difficulty x0.9 scaling is gone from the gate; replacement NOT FOUND."
+ },
+ "incoming_classes_181": {
+  "method": "LFBDOGBCBDL (VA 0x1821F38, file 0x181DF38, size 0x1318) \u2014 counter-resolution method. In 1.8.0 the mapping lived in the gate; in 1.8.1 it moved here and was re-cut.",
+  "classes": {
+   "10": {
+    "anims_180": "1000-1029, 1070-1071, 1083, 1102, 1103, 1105-1107, 1121",
+    "anims_181": "1000-1029",
+    "change": "1070,1071,1083,1102,1103,1106,1107,1121 moved to -1; 1105 dropped to no-counter (class 0); 1104 moved to -3"
+   },
+   "13": {
+    "anims_180": "1030-1049",
+    "anims_181": "1030-1049",
+    "change": "UNCHANGED"
+   },
+   "5": {
+    "anims_180": "1050-1059, 1114, 1115, 1131",
+    "anims_181": "1050-1059, 1114, 1115, 1131",
+    "change": "UNCHANGED"
+   },
+   "7": {
+    "anims_180": "1060-1069, 1113, 1120",
+    "anims_181": "1060-1069, 1113, 1120",
+    "change": "UNCHANGED"
+   },
+   "10/13 (50/50)": {
+    "anims_180": "did not exist",
+    "anims_181": "200, 400-402, 1090, 1091, 1101, 1129, 1193, 1301, 1312",
+    "change": "NEW \u2014 these anims now 50/50 parry class 10 or 13"
+   },
+   "-1": {
+    "anims_180": "1082",
+    "anims_181": "1070, 1071, 1083, 1102, 1103, 1106, 1107, 1121",
+    "change": "1082 dropped to no-counter; the eight ex-class-10 anims are now -1"
+   },
+   "-2": {
+    "anims_180": "1089 (defender skill 9 or 12)",
+    "anims_181": "1089",
+    "change": "UNCHANGED"
+   },
+   "-3": {
+    "anims_180": "999, 1104, 1111, 1112, 1116-1118, 1123",
+    "anims_181": "999, 1104, 1111, 1112, 1116-1118, 1123",
+    "change": "UNCHANGED as a set \u2014 1104 is NEW here (was class 10)"
+   },
+   "-4": {
+    "anims_180": "1108, 1109, 1119",
+    "anims_181": "1108, 1109, 1119",
+    "change": "UNCHANGED"
+   },
+   "-5": {
+    "anims_180": "1125",
+    "anims_181": "1125",
+    "change": "UNCHANGED"
+   },
+   "0 (no counter)": {
+    "anims_181": "1082, 1105",
+    "change": "1082 was -1; 1105 was class 10"
+   }
+  },
+  "parry_frames": {
+   "10": 49.0,
+   "13": 50.0,
+   "5": 51.0,
+   "7": 52.0
+  },
+  "extra_branches": "class 10/13 + strength roll >50 -> 650 Targeted Punch (frame = roll float); class 10 + agility roll >50 -> 361 Duck Right Hand (frame 7); class 13 + agility roll >50 -> 362 Duck Left Hand (frame 7). In 1.8.1 FHN(209, frame 7) fires first and the 650/361/362 call overrides it \u2014 net effect identical."
+ },
+ "parry_resolve_181": {
+  "method": "DKGFNCAHKIO (VA 0x1778130, file 0x1774130), file 0x1777DC0-0x17782A0. Entry: FHN(209, frame 7.0). Guard: parry frame >= 7.0. Roll A = RND(-12,12) -> moveFront index (roll A <= 0 -> whiff path: anim setter frame -5.0, opponent frame -15.0).",
+  "verdict": "UNCHANGED in move mapping and frames vs 1.8.0",
+  "49": {
+   "roll": "RND(0,8)",
+   "0": "210 Irish Whip (frame RND(0,7))",
+   "1": "268 Arm Bar",
+   "2": "269 Hammerlock",
+   "3": "50/50 208 Trade Blows / 650 Targeted Punch",
+   "4+agility>50": "651 Vertebreaker",
+   "else": "moveFront[roll A]"
+  },
+  "50": {
+   "roll": "RND(1,6)",
+   "1": "273 Hip Toss",
+   "2": "299 Arm Drag",
+   "3": "208 Trade Blows",
+   "+agility>70": "670 Taste Of Danger (frame RND(23,27))",
+   "else": "moveFront[roll A]"
+  },
+  "51": {
+   "roll": "RND(0,6)",
+   "0": "604 Dragon Screw (frame 14)",
+   "1+agility>=70": "604 Dragon Screw (frame 14)",
+   "2": "RND(246,250)",
+   "else": "moveFront[roll A]"
+  },
+  "52": {
+   "rule": "agility roll >70 -> roles flip: ATTACKER does 603 Enziguri on defender (frame 14)"
+  }
+ },
+ "direct_counters_181": {
+  "method": "LFBDOGBCBDL. All leaves FHN(defender, attacker, move, frame).",
+  "-2": {
+   "roll": "RND(1,6)",
+   "1": "450 (frame -6)",
+   "2": "452 (frame -6)",
+   "3": "453 (frame -6)",
+   "4": "460 (frame -6)",
+   "5": "RND(461,463) (frame 6)",
+   "6": "465 Powerbomb (frame 6)",
+   "verdict": "UNCHANGED"
+  },
+  "-3": {
+   "roll": "RND(0,5)",
+   "<=1": "RND(215,216) (frame RND(52,67))",
+   "2": "RND(251,252) (frame RND(17,24))",
+   "3": "263 Spear (frame 13)",
+   "4": "274 Crucifix Powerbomb (frame 52)",
+   "5": "RND(605,608) (frame 31)",
+   "verdict": "UNCHANGED"
+  },
+  "-4": {
+   "roll": "RND(0,2)",
+   "<=1": "260 DDT (frame RND(15,21))",
+   "2": "286 Jumping Facebuster (frame RND(13,18))",
+   "verdict": "UNCHANGED"
+  },
+  "-1": {
+   "roll": "RND(0,3)",
+   "0": "455 Standing Ankle Lock (frame 31)",
+   "1": "464 STF (frame 14)",
+   "2": "RND(471,473) (frame 16)",
+   "3": "356 Rolling Knee Bar (frame 40)",
+   "verdict": "UNCHANGED"
+  },
+  "-5": {
+   "roll": "RND(0,5)",
+   "1": "50/50 311 German Suplex / 332 Release German Suplex (frame 14)",
+   "2": "315 Back Suplex (frame 17)",
+   "3": "330 Rear Choke (frame 14)",
+   "4": "322 Sitting Roll Up (frame 7)",
+   "5": "318 Russian Legsweep (frame 23)",
+   "change": "roll 0 now does NOTHING (1.8.0: roll <=1 -> 311/332)",
+   "trailing_tables_NEW": "after the -5 pick, same call (file 0x181EEF8-0x181F03C): RND(0,2)<=1 -> 50/50 336/337 (frame 14); [x20+0x3c]==2 -> 327 (frame 15); then RND(1,4): 1->322 (frame 7), 2->50/50 325/338 (frame 19), 3->318 (frame 23), 4->328 (frame 26). The RND(1,4) leaf always fires and is the last pairing call, so it takes effect when this path runs."
+  }
+ },
+ "gate_switch_windows_181": {
+  "method": "Gate ADNFNNMKIBJ reads the PARTNER's anim + frame, yields w25 in {0, 1, 69, -2, -1}. Anim set: 211, 212, 215, 228, 229, 235, 236, 240, 241, 243, 247, 252, 253, 257, 271-276, 280, 281, 288, 294, 295, 298, 310, 311, 315, 323, 326, 332, 341, 342, 344, 346, 347, 400, 401, 402, 403, 453, 606, 607, 618, 652, 1301, 1312. This is a reversal-window check on the partner's current move \u2014 NO overlap with the 1000-1131 incoming classes.",
+  "thresholds_lo_hi": {
+   "215": [
+    70,
+    77
+   ],
+   "211": [
+    40,
+    48
+   ],
+   "212": [
+    97,
+    109
+   ],
+   "236": [
+    25,
+    33
+   ],
+   "229": [
+    34,
+    42
+   ],
+   "235": [
+    31,
+    36
+   ],
+   "241": [
+    127,
+    134
+   ],
+   "243": [
+    135,
+    138
+   ],
+   "247": [
+    37,
+    47
+   ],
+   "272": [
+    33,
+    43
+   ],
+   "288": [
+    46,
+    55
+   ],
+   "274": [
+    83,
+    89
+   ],
+   "344": [
+    36,
+    42
+   ],
+   "326": [
+    43,
+    50
+   ],
+   "342": [
+    53,
+    58
+   ],
+   "315": [
+    37
+   ],
+   "618": [
+    41,
+    55
+   ],
+   "652": [
+    50,
+    59
+   ],
+   "295": [
+    38,
+    46
+   ],
+   "281": [
+    38,
+    44
+   ],
+   "311/332": [
+    25,
+    31
+   ],
+   "253/257": [
+    "18/25",
+    "20/25"
+   ],
+   "273": [
+    17,
+    19,
+    24,
+    20
+   ],
+   "453": [
+    32,
+    28
+   ],
+   "271": [
+    47,
+    52
+   ]
+  },
+  "caveat": "Anims 453/607/652 use static-float thresholds ~3006-3020 (runtime meaning unresolved). Tails for anims 241, 243, 247, 252, 275, 276, 294: anim set confirmed, individual thresholds not re-verified."
+ },
+ "hold_dispatch_chains_181": {
+  "note": "w25 dispatch at file 0x17F9D00. [x20+0x3c] is the roll. Positive rolls = this wrestler performs; negative = defender performs. The 1.8.0 hold dispatch lived in the gate's caller; in 1.8.1 it lives in the gate's chains.",
+  "w25==-2": {
+   "flag>=1": "RND(1,2): 1->280 Hurricanrana (frame 31); 2->282 Plancha (frame RND(20,27))",
+   "flag<1": "-RND(1,3): -1->215/216 (frame RND(52,68)); -2->274 Crucifix Powerbomb (frame 45); -3->RND(605,608) (frame 31)"
+  },
+  "w25==1 CHAIN 1": {
+   "roll": "RND(1,4) or -RND(1,8)",
+   "+4": "290 (frame 7)",
+   "+3": "283/284 (frame 14)",
+   "+2": "261/262 (frame 19)",
+   "+1": "263 Spear (frame 13)",
+   "-1": "275 (frame 18)",
+   "-2": "215/216 (frame 38)",
+   "-3": "235 Northern Lights (frame 23)",
+   "-4": "240/241/242/243 (frame 34)",
+   "-5": "260 DDT (frame 21)",
+   "-6": "272 Gutwrench (frame 24)",
+   "-7": "286 Jumping Facebuster (frame 18)",
+   "-8": "370 (frame 42)",
+   "-9": "652/653/655 via 3-pick (frame 20)",
+   "vs_180": "+1 is 263 (not 280/35), -1 is 275 (not 214), -2 is 215/216 frame 38 (not 45/68), -8 is 370 (not 605-607); +4->290 and +3->283/284 are new"
+  },
+  "w25==69 CHAIN 2": {
+   "roll": "-RND(1,9)",
+   "-1": "214 Piledriver (frame RND(52,64))",
+   "-2": "215/216 (frame 50/50(45,68))",
+   "-3": "235 (23)",
+   "-4": "240-243 (34)",
+   "-5": "260 (21)",
+   "-6": "272 (24)",
+   "-7": "286 (18)",
+   "-8": "RND(605,607) (24)",
+   "-9": "652/653/655 via 3-pick (20)",
+   "vs_180": "negative leaves match 1.8.0 hold table EXACTLY. Positive leaves (+4->370, +3->283/284, +2->261/262, +1->280) reachable only via a dead fallthrough \u2014 likely dead code, unconfirmed."
+  },
+  "R1 (w25==-1) NEW": {
+   "roll": "RND(1,1)=1 if flag>=1 else -RND(1,3)",
+   "+1": "336/337 (frame 14)",
+   "-1": "274 (frame 61)",
+   "-2": "327 (frame 15)",
+   "-3": "336/337 (frame 14)"
+  },
+  "R2 (w25==69 or -1, facing <=90 both) NEW": {
+   "roll": "RND(1,1) if flag>=1 else -RND(1,9)",
+   "+1": "245 (frame 12)",
+   "-1": "311 German Suplex (frame RND(18,23))",
+   "-2": "312 (frame 21)",
+   "-3": "315 Back Suplex (frame RND(17,31))",
+   "-4": "322 Sitting Roll Up (frame RND(7,14))",
+   "-5": "211 (frame 45)",
+   "-6": "342 (frame 46)",
+   "-7": "344 (frame 36)",
+   "-8": "347 (frame = static ~3007.0, unresolved)",
+   "-9": "651 Vertebreaker (frame RND(30,37))",
+   "vs_180": "resembles 1.8.0 -5 table but heavily changed: 332/330/318 gone; 245, 312, 211, 342, 344, 347, 651 new; 311 frame now random 18-23 (was fixed 14)"
+  },
+  "R3 (w25==1 or -2) NEW": {
+   "roll": "as listed",
+   "+4": "298 (frame 19)",
+   "+3": "323 (frame 31)",
+   "+2": "314 (frame 22)",
+   "+1": "331 (frame 14)",
+   "-2": "RND(222,228) (frame RND(33,54))",
+   "-3": "253 (frame 16)",
+   "-4": "50/50 257/647 (frame 12)",
+   "-5": "273 Hip Toss (frame 11)",
+   "-6": "245 (frame 12)",
+   "-7": "256 (frame 35)"
+  },
+  "post_chain_leaves_UNRESOLVED": "50/50 319/324 (frame 21) and 341 (frame 46) \u2014 whether they can double-fire after a chain leaf is unresolved."
+ },
+ "double_grapple_181": {
+  "verdict": "UNCHANGED",
+  "rule": "both wrestlers in anim 200, neither has momentum ([0x41c]==0), RND(0,2)<1 -> log, then RND(0,1): 0->613 Clinch (frame 7), 1->217 Test Of Strength (frame 7)"
+ },
+ "finisher_meter_181": {
+  "field": "FBLGKBJIABL, float [wrestler+0x41C] (1.8.0: PLIFAHLHEJJ)",
+  "verdict": "FOUND \u2014 a SIGNED PER-FRAME METER, not a boolean. Readers compare against 0.0 only (339 LDRs scanned; zero compares against a nonzero constant): >0/nonzero = finisher state on; <0 = spent/cooldown (increment sites skip while negative); 0 = neutral. Clamped at 20.0 (ALOHBDABEEO VA 0x18323DC, clamp VA 0x1832684).",
+  "set_to_+5.0": [
+   "FBOIBHNNGAO (VA 0x1781960) at grapple resolution \u2014 clears both flags to 0 first, then sets BOTH to +5.0 if anim NOT in 510..549, gated on 3rd arg w2>=1",
+   "BJAHCNLIELK (VA 0x181FB90) sets the PARTNER's flag to +5.0 before FHNBHPNFAPH (anim 260/286/299/...)"
+  ],
+  "per_frame_increments": "flag += shared static rate every frame in 6 paths (HEJFBBHEIKK anims 369/370 frame<=41; MFCFOFMCJHE anim 670 frame<=21; PFGKCDIMIMI self += 2xrate; ELPJOCMFNNG; BCFKNEHCOKI x4 stores; ALOHBDABEEO computed update). Shared rate value + owning class NOT recoverable from file bytes (runtime static).",
+  "spent_or_cleared": [
+   "CLMHMJEGOAD sets SELF to -5.0 on entering a grapple (anims 1313/1314); PARTNER to -1.0 (gated)",
+   "anim setter CHMKEONANPP: new anim 0 (idle) clears flag to 0 EXCEPT old anim in {10,11,15,16,17,18,19}",
+   "DLECDCPLPLK, ELBANEDONKL (hold-break exit), FBOIBHNNGAO (clear-then-set), OHMIAGNJFJC clear to 0 on paths"
+  ],
+  "tutorial_anchor": "\"In that state, ANY move you trigger will be your finisher \u2014 which is especially powerful and cannot be countered.\" (NEGAFEHECNL.cs:6897 in 1.8.0; literal verified in 1.8.1 metadata, real use in BCCHLLHPLFH.DOJLAAMPHDO page 4 \u2014 display only, setter is NOT in that method)",
+  "no_moveFinisher_field": "Character moveset is five arrays only: moveFront[17], moveBack[9], moveGround[7], moveAttack[9], moveCrush[9] (+ taunt[4]). No moveFinisher field exists."
+ },
+ "tug_of_war_rewind_181": {
+  "verdict": "MOSTLY CONFIRMED, four changes",
+  "momentum_push": "CONFIRMED shape; verified site MFCFOFMCJHE anim-647 block, partner flag, bound 11.0 (1.8.0: frame < 14). Other sites' bounds vary per move.",
+  "resistance_rewind_1in7": "CONFIRMED identical: anim 651 Vertebreaker, frame<29, rewind target==0, FIIPCPLKKFF(0,6,1)==0 -> frame -= 1. Exactly one site. (1-in-7 only if runtime static k==1.0; k unrecoverable from file.)",
+  "rewind_targets": "Gate: [partner,#0x4B4]=21.0 (x3) after Hurricanrana 280; [self,#0x4B4]=RND(28,35,mode 0 = exactly uniform) after 211. ELBANEDONKL: lift resolver, 70 call sites, success sets [this,#0x4B4]=float arg and clears both [0x41C]; paired (N,X) then (M,-1.0) calls \u2014 second sets -1.0 break target if first roll failed.",
+  "sync_block": "In HLKABGPKNFM (VA 0x1820FB4). When paired and target set: rate [0x4C8] += 2.0; frame -= 2*static[0x18] per update; on hitting target frame=|target|; target<=0 breaks the exchange. Break: facing < 91.0 -> partner does 201 on you, else you do 301 on partner \u2014 both at frame -5.0 \u2014 then [0x4B4]=0. Pairing: performer anim N, partner N+1, same frame/rate; third participant (anim in [600,650), [0x484]>=1) gets N+2; anim 23 at frame 107 forces rate 5.0 on both.",
+  "changes_vs_180": [
+   "rewind is 2*static[0x18], not literal 2.0",
+   "facing threshold 91.0, not 90",
+   "break frame -5.0",
+   "third-participant range [600,650), not 550-599",
+   "momentum-push bound 11.0 at verified site (was <14)"
+  ]
+ },
+ "sudden_death_181": {
+  "method": "HDOIEPILGEF.KCOEINFBEOE() (VA 0x149F124, file 0x149B124, size 0x3374)",
+  "verdict": "FOUND, no grapple/reversal contact",
+  "rule": "counts wrestlers active/alive/unmarked with tally [x24,#0x508] >= leader threshold; count >= 2 -> Sudden Death path (label via MKIODAAAOLK('Sudden Death!'), clip + RND(19,21) roll). Single caller: Scene_Game.Update(). Calls no grapple/reversal method. 'Most Falls Wins' is a setup-screen label (Scene_Match_Setup.Update, match-type field == 3), not a rule check. Which exact stat [0x508] is (falls count vs another tally) is NOT pinned by name."
+ },
+ "new_field_181": {
+  "name": "BJBIJFHBJPI",
+  "field": "float [wrestler+0x49C], ordinal 232",
+  "verdict": "RESOLVED \u2014 cached Chebyshev separation max(|dx|,|dz|) between wrestler positions (helper VA 0x1650208), used as a grapple-proximity gate. Does NOT participate in rewind/sync (zero accesses in any rewind/sync method)."
+ },
+ "mutual_fall_181": {
+  "verdict": "NOT FOUND \u2014 no single confirmed trigger. Rewind-break is the leading and only candidate (the only lift-failure path ending with wrestler(s) on the mat) but is NOT confirmed: 303 appears nowhere as a pairing/setter target in the whole class, no CHMKEONANPP(303/305/306) exists, no direct 201->306 transition in DKGFNCAHKIO's anim-201 block (it runs a get-up-and-move sequence). Nip-ups 305/306 pair from the anim-656 block in MFCFOFMCJHE, not from 201/301. Do NOT present the rewind-break as the confirmed answer."
+ },
+ "honest_gaps": [
+  "(b) num2 base + multipliers + main roll threshold: not located in 1.8.1 (see counter_gate_180.verdict_181)",
+  "(b) difficulty x0.9 replacement (if any): not found",
+  "(c) CHAIN 2 positive leaves reachability: likely dead, needs branch-target grep",
+  "(c) R2 347 leaf frame + gate-switch thresholds 453/607/652: static floats ~3006-3020, runtime meaning unresolved",
+  "(c) post-chain leaves 319/324 and 341: double-fire unresolved",
+  "(c) gate-switch tails 241/243/247/252/275/276/294: thresholds not re-verified",
+  "(d) k (mode-1 random scale) and static[0x18] (per-frame factor): runtime statics, not recoverable",
+  "(e) shared static rate value + owning class; ALOHBDABEEO helper formula not fully traced",
+  "(f) mutual fall: no confirmed trigger",
+  "(g) tie-count stat [0x508] not pinned by name"
+ ]
+}
