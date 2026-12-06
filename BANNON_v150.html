@@ -160548,7 +160548,12 @@ function dockReceiver(a, d){
   try{
     if(!a || !d || !a.root || !d.root) return false;
     const off = dockOffsetFor(a, d) || {dist: CFG.dockDist, angle: 0};
-    const fx = -Math.cos(a.facing||0), fz = Math.sin(a.facing||0);
+    // #595 leftover: dock the receiver at off.angle (per-move dock offset),
+    // not straight along the attacker's facing. off.angle defaults to 0
+    // (BANNON_DOCK_OFFSETS is not defined yet), so behaviour is unchanged
+    // until a DOCK_OFFSETS table lands — this line is the hook for it.
+    const _dockAng = (a.facing||0) + (off.angle||0);
+    const fx = -Math.cos(_dockAng), fz = Math.sin(_dockAng);
     const ax = a.root.position.x, az = a.root.position.z;
     const dist = off.dist!=null ? off.dist : CFG.dockDist;
     const tx = ax + fx*dist, tz = az + fz*dist;
