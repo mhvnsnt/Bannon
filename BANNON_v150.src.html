@@ -10773,7 +10773,17 @@ Fighter.prototype.updateRagdoll = function(dt){
   }
   const ca = Math.cos(da), sa = Math.sin(da);
   // string strength fades in as the body slows (strong guidance once settling, loose on big hits)
-  const pull = RAGDOLL_PULL;
+  // ZONE-CONTACT FIX: once settling (ds>=2) the RELAXED pull is the force
+  // that props the pelvis up — its pelvis-relative targets + the bone
+  // links hold a ring-out body at a -0.5 equilibrium (0.57 above the
+  // floor), and the once-per-frame settle pull cannot hold the pelvis at
+  // the rest height against the per-substep link restoration. Damp the
+  // pull while settling so the zone settle (not the hang shape) sets the
+  // rest height; the links still enforce bone lengths and the P2 clamp +
+  // floorHit still protect the surface, so the limbs rest on the floor
+  // instead of bracing the body up. ds2 halves it, ds>=3 quarters it.
+  const _settleDamp = (this.downStage >= 3) ? 0.25 : (this.downStage >= 2 ? 0.5 : 1.0);
+  const pull = RAGDOLL_PULL * _settleDamp;
 
   let frameImpact=0, impX=this.x, impZ=this.z;
   if (this._rk && window.REAL_PHYS && window.BPHYS && window.BPHYS.ready()){
@@ -10851,6 +10861,10 @@ Fighter.prototype.updateRagdoll = function(dt){
       const ry = o[0]*sa + o[1]*ca;
       const tx = pv.x + rx, ty = pv.y + ry, tz = pv.z + o[2];
       const v = this.V[j];
+      // ZONE-CONTACT FIX: solver-pinned joints (see SOLVER PIN) are held
+      // by the link solver — the RELAXED pull must not drag them off the
+      // rest height.
+      if (!v || v.pinned) continue;
       
       let localHealth = 1.0;
       if (this.parts) {
@@ -10881,18 +10895,69 @@ Fighter.prototype.updateRagdoll = function(dt){
         v.old.z += (v.pos.z - v.old.z) * dragFactor;
       }
     }
-    if (this.downStage < 3 && KNOCK_FALL>0){   // settle the core LOW onto the mat (Knockdown Lab)
-      const ft = RING.floorY + 0.12, dyp = (ft - this.V.pelvis.pos.y) * 0.05 * KNOCK_FALL;
-      if (dyp < 0){ this.V.pelvis.pos.y += dyp; this.V.pelvis.old.y += dyp; }
-      // FLATTEN: once a body is reeled down, settle EVERY joint onto the mat so nothing hangs at knee height
+    // ZONE-CONTACT FIX: settle the core LOW onto the ZONE surface (not just
+    // the mat). The old code targeted RING.floorY + 0.12 / + RAG_LIE — the
+    // mat — so a ring-out body (pelvis -0.5, already below the mat target)
+    // got NO downward pull at all, and the pull stopped at downStage 3,
+    // exactly when the body went still enough for it to work. The zone
+    // surface and rest pelvis height come from bannonRestYAt /
+    // bannonRestPelvisY (position truth: table/steps tops included, and a
+    // mesh-aware lie height so the skinned mesh rests ON the surface).
+    // Runs through SETTLE (ds 3) so it converges before REST, plus a
+    // gentle hold at REST (ds 4) so the body does not rise back up.
+    // v3: the pelvis is PINNED to the rest height once settling (ds>=3) —
+    // see the SOLVER PIN block below (the solver's pinned flag, not a
+    // direct pos set, so the links arrange around the pinned spine).
+    if (this.downStage < 4 && KNOCK_FALL>0){
+      const _restY = (typeof window.bannonRestPelvisY === 'function') ? window.bannonRestPelvisY(this.V.pelvis.pos.x, this.V.pelvis.pos.z, this.zone) : RING.floorY + RAG_LIE;
+      const _settleRate = (this.downStage >= 2 ? 0.15 : 0.05) * KNOCK_FALL;
+      const dyp = (_restY - this.V.pelvis.pos.y) * _settleRate;
+      this.V.pelvis.pos.y += dyp; this.V.pelvis.old.y += dyp;
+      // FLATTEN: once a body is reeled down, settle EVERY joint onto the zone surface so nothing hangs at knee height.
+      // Core (torso) joints level TWO-SIDED to the rest height so the torso
+      // lies FLAT — a chest left on the surface while the pelvis rides at
+      // rest height reads as a -20..-75 deg tilt. Limbs stay one-sided
+      // (down only) so hands/feet rest ON the surface.
       const _lie = clamp((0.74 - Math.min(this.V.pelvis.pos.y, this.V.chest.pos.y))/0.5, 0, 1);
       if (_lie > 0){
-        const _rest = RING.floorY + RAG_LIE;
+        const _rest = _restY;
+        const _flatRate = (this.downStage >= 2 ? 0.12 : RAG_FLAT) * _lie * KNOCK_FALL;
+        const _core = { chest:1, spineLow:1, spineMid:1, neck:1, head:1 };
         for (const j of JOINTS){
-          const v=this.V[j]; const d=(_rest - v.pos.y) * RAG_FLAT * _lie * KNOCK_FALL;
-          if (d < 0){ v.pos.y += d; v.old.y += d; }
+          const v=this.V[j]; const d=(_rest - v.pos.y) * _flatRate;
+          if (_core[j]){ v.pos.y += d; v.old.y += d; }
+          else if (d < 0){ v.pos.y += d; v.old.y += d; }
         }
       }
+    } else if (this.downStage === 4 && KNOCK_FALL>0){
+      // REST HOLD: keep the pelvis on the zone surface through the rest
+      // beat (half rate — the getup still exits ragdoll on its own timer).
+      const _restY4 = (typeof window.bannonRestPelvisY === 'function') ? window.bannonRestPelvisY(this.V.pelvis.pos.x, this.V.pelvis.pos.z, this.zone) : RING.floorY + RAG_LIE;
+      const _d4 = (_restY4 - this.V.pelvis.pos.y) * 0.025 * KNOCK_FALL;
+      this.V.pelvis.pos.y += _d4; this.V.pelvis.old.y += _d4;
+    }
+    // ZONE-CONTACT FIX (SOLVER PIN): once settling (ds>=3) the core joints
+    // are pinned to the pelvis's rest height with the solver's own pinned
+    // flag (Vert.integrate returns early and link() will not move a pinned
+    // node, so the limbs arrange around the pinned spine instead of the
+    // links dragging the pelvis back up). A direct once-per-frame pos set
+    // cannot hold against the per-substep link restoration (45 iterations
+    // per frame re-assert the -0.5 geometric equilibrium and the body
+    // reads back at -0.5 by the next sample); the solver pin IS the rest
+    // height. All core joints pin to ONE height (the pelvis's) — per-joint
+    // heights tear the torso across a surface cliff (the apron edge is a
+    // 1.07 m step). Window 0.50 so a raised chest/head is caught; a joint
+    // still high up is pulled by the FLATTEN instead of teleported. Pins
+    // clear whenever the stage drops below 3 (a fresh knockdown re-seeds
+    // new Verts anyway) and on getup (see exitRagdollToGetup).
+    if (this.downStage >= 3 && KNOCK_FALL>0){
+      const _py = (typeof window.bannonRestPelvisY === 'function') ? window.bannonRestPelvisY(this.V.pelvis.pos.x, this.V.pelvis.pos.z, this.zone) : RING.floorY + RAG_LIE;
+      for (const _pj of ['pelvis','chest','spineLow','spineMid','neck','head']){
+        const _pv = this.V[_pj]; if (!_pv) continue;
+        if (Math.abs(_pv.pos.y - _py) < 0.50){ _pv.pos.y = _py; _pv.old.y = _py; _pv.pinned = true; }
+      }
+    } else {
+      for (const _pj of ['pelvis','chest','spineLow','spineMid','neck','head']){ const _pv = this.V[_pj]; if (_pv) _pv.pinned = false; }
     }
     for (const j of JOINTS){ const imp=floorHit(this.V[j]); if (imp>frameImpact){ frameImpact=imp; impX=this.V[j].pos.x; impZ=this.V[j].pos.z; } }
     // P2 A4 (ZONING): no joint may rest under the surface of the zone it is in.
@@ -10906,7 +10971,11 @@ Fighter.prototype.updateRagdoll = function(dt){
     // injection, same convention as the RELAXED pull above).
     { const _p2gy = (typeof window.bannonGroundYAt === 'function') ? window.bannonGroundYAt : null;
       const _p2tt = (window.BANNON_ROPE_RING && window.BANNON_ROPE_RING.TABLE_TOP != null) ? window.BANNON_ROPE_RING.TABLE_TOP : -0.289;
-      const _p2floor = (x, z) => { if (_p2gy){ const _g = _p2gy(x, z); if (Math.abs((this.zoneY||0) - _p2tt) < 0.05) return _p2tt; return _g; } return RING.floorY + (this.zoneY||0); };
+      // ZONE-CONTACT FIX: the clamp floor is the rest surface at the joint's
+      // own position (table/steps tops included) — the old zoneY table check
+      // read a zoneY the rope wrapper overwrites every tick from position,
+      // so it flapped and the table/steps floors were wrong half the time.
+      const _p2floor = (x, z) => { if (typeof window.bannonRestYAt === 'function') return window.bannonRestYAt(x, z); if (_p2gy){ const _g = _p2gy(x, z); if (Math.abs((this.zoneY||0) - _p2tt) < 0.05) return _p2tt; return _g; } return RING.floorY + (this.zoneY||0); };
       const _p2pz = this.V.pelvis.pos;
       if (_p2pz && _p2pz.y <= _p2floor(_p2pz.x, _p2pz.z) + 0.50){
         for (const _p2j of JOINTS){ const _v = this.V[_p2j]; if (!_v) continue;
@@ -10924,6 +10993,23 @@ Fighter.prototype.updateRagdoll = function(dt){
           v.old.x = v.pos.x - (v.pos.x-v.old.x)*keep;
           v.old.z = v.pos.z - (v.pos.z-v.old.z)*keep;
           if (v.pos.y < 0.3){ v.old.y = v.pos.y - (v.pos.y-v.old.y)*0.5; }  // kill vertical bob near the mat
+        }
+      }
+    }
+    // ZONE-CONTACT FIX (REST FRICTION): once settling (ds>=3) and the pelvis
+    // is on the surface, the body stops sliding — zero the horizontal Verlet
+    // velocity of ALL joints outright. The anti-slide above only damps
+    // (keeps 28%/frame), and the motor re-injects drift, so bodies crept
+    // 1-3.7 m across the floor/table while "at rest" — and a core-only
+    // friction still lets the limbs drag the body (the v3 floor run slid
+    // 0.6 m back onto the apron, where the pin then lifted it up the
+    // 1.07 m apron cliff).
+    if (this.downStage >= 3){
+      const _surfF = (typeof window.bannonRestPelvisY === 'function') ? window.bannonRestPelvisY(this.V.pelvis.pos.x, this.V.pelvis.pos.z, this.zone) : RING.floorY + RAG_LIE;
+      if (this.V.pelvis.pos.y <= _surfF + 0.30){
+        for (const _rj of JOINTS){
+          const _rv = this.V[_rj]; if (!_rv) continue;
+          _rv.old.x = _rv.pos.x; _rv.old.z = _rv.pos.z;
         }
       }
     }
@@ -10983,10 +11069,15 @@ Fighter.prototype.updateRagdoll = function(dt){
   } else if (this.downStage===1) { // IMPACT
     this.downStage=2;
   } else if (this.downStage===2) { // SLIDE
-    if (motion < 0.012) this.downStage=3;
+    // ZONE-CONTACT FIX: do not call the slide done while the pelvis is
+    // still floating above the zone surface — a body held still at pelvis
+    // -0.5 (or sitting up at 0.89) is not settled.
+    const _s2 = (typeof window.bannonRestPelvisY === 'function') ? window.bannonRestPelvisY(this.V.pelvis.pos.x, this.V.pelvis.pos.z, this.zone) : RING.floorY + RAG_LIE;
+    if (motion < 0.012 && Math.abs(this.V.pelvis.pos.y - _s2) < 0.15) this.downStage=3;
   } else if (this.downStage===3) { // SETTLE
     this.downRest += dt;
-    if (motion < 0.008 && this.downRest>0.25) this.downStage=4;
+    const _s3 = (typeof window.bannonRestPelvisY === 'function') ? window.bannonRestPelvisY(this.V.pelvis.pos.x, this.V.pelvis.pos.z, this.zone) : RING.floorY + RAG_LIE;
+    if (motion < 0.008 && this.downRest>0.25 && Math.abs(this.V.pelvis.pos.y - _s3) < 0.08) this.downStage=4;
   } else if (this.downStage===4) { // DOWN / REST
     this.downRest += dt;
     if (this.hp<=0) { this._deriveAux(); this.state='down'; return; } // KO stays down (mesh already synced above)
@@ -11079,6 +11170,9 @@ Fighter.prototype._autoZoneFromPosition = function(){
 };
 
 Fighter.prototype.exitRagdollToGetup = function(){
+  // ZONE-CONTACT FIX: release the solver pins (see SOLVER PIN) so the
+  // getting-up body is free to move again.
+  if (this.V){ for (const _pj of ['pelvis','chest','spineLow','spineMid','neck','head']){ const _pv = this.V[_pj]; if (_pv) _pv.pinned = false; } }
   // capture world pelvis -> becomes root origin, then pose locally (no pop)
   const px = this.V.pelvis.pos.x, pz = this.V.pelvis.pos.z;
   if (window.BPHYS) window.BPHYS.dropKD(this);
@@ -30071,6 +30165,40 @@ window.bannonGroundYAt = function(x, z){
   if (Math.abs(x) <= apronOut && Math.abs(z) <= apronOut) return 0;
   return (window.ZONE_Y ? window.ZONE_Y.FLOOR : -1.0668);
 };
+// Rest-surface rule (zone-contact fix): the surface a downed body actually
+// rests ON at a world position — the announce-table top over the table
+// footprint (PropsSet (0, 6.525), top 2.489 x 1.155, z 6.044-7.199), the
+// steel-steps top tread over the steps footprints ((3.044, +/-3.044), top
+// -0.203), else the ground under the position. bannonGroundYAt knows only
+// mat vs floor, so a body on the table/steps would settle to the wrong
+// height without this.
+window.bannonRestYAt = function(x, z){
+  var R = window.BANNON_ROPE_RING || {};
+  var tableTop = (R.TABLE_TOP != null ? R.TABLE_TOP : -0.289);
+  if (Math.abs(x) <= 1.35 && z >= 5.94 && z <= 7.30) return tableTop;
+  var dx1 = x - 3.044, dz1 = z - 3.044, dx2 = x - 3.044, dz2 = z + 3.044;
+  if ((dx1*dx1 + dz1*dz1) <= 0.64 || (dx2*dx2 + dz2*dz2) <= 0.64) return -0.203;
+  return window.bannonGroundYAt(x, z);
+};
+// Rest pelvis height (zone-contact fix): the pelvis height a downed body
+// rests at over a position. The skinned mesh hangs below the pelvis when
+// lying flat — measured 0.22-0.43 m on the Muta model at rest (jacket /
+// bottoms are the lowest vertices; the hang is pose-dependent because the
+// loose jacket drapes differently as the body rolls) — so a pelvis at
+// surface + RAG_LIE (0.11) puts the mesh ~0.11-0.32 UNDER the surface.
+// 0.28 is the midpoint of the observed hang: it centres the mesh on the
+// surface (within ~±0.1 across poses) instead of leaving it all under
+// (0.22: +0.17..+0.21) or all floating (0.34: -0.10..-0.12). The feet
+// themselves (the body's contact) sit on/above the surface at any of
+// these heights — the residual is the jacket hem, a garment-drape
+// artifact with no cloth simulation. The mat keeps RAG_LIE (0.11) —
+// in-ring rest was already proven at that height.
+window.BANNON_ZONE_LIE = 0.28;
+window.bannonRestPelvisY = function(x, z, zone){
+  var s = window.bannonRestYAt(x, z);
+  var lie = (zone === 'RING') ? (typeof RAG_LIE !== 'undefined' ? RAG_LIE : 0.11) : (window.BANNON_ZONE_LIE || 0.22);
+  return s + lie;
+};
 
 // ── 3. SEGMENT ↔ CAPSULE ROPE COLLISION ────────────────────────────────────
 // The rope core is the existing Verlet chain (BANNON_ROPES, three.js cloth +
@@ -30222,17 +30350,37 @@ window.bannonChooseLandingSpot = function(att, dirSign, axis, opts){
   var want = (window.BANNON_ROPE_THROW && window.BANNON_ROPE_THROW.landing) || opts.landing || 'floor';
   var cross = (axis === 'x') ? (att.z || 0) : (att.x || 0);
   cross = Math.max(-1.5, Math.min(1.5, cross));
-  var spot = { kind:'floor', landY:floorY, x:0, z:0 };
+  // ZONE-CONTACT FIX: landY is the pelvis rest height (surface + lying
+  // thickness); surfY is the surface itself. See bannonDirLandingSpot.
+  // The lie height is the mesh-aware zone lie (0.28), not RAG_LIE (0.11).
+  var _lieH = (typeof window.BANNON_ZONE_LIE !== 'undefined' ? window.BANNON_ZONE_LIE : 0.28);
+  var spot = { kind:'floor', landY:floorY + _lieH, surfY:floorY, x:0, z:0 };
   if (want === 'barricade'){
     // in front of the barricade face (6.03); needs the FLOOR clamp override (see _floorHX)
     var bc = matHalf + 2.57;   // 5.55
     if (axis === 'x'){ spot.x = dirSign*bc; spot.z = cross; } else { spot.z = dirSign*bc; spot.x = cross; }
     spot.kind='barricade'; spot.floorHX = 6.1; spot.floorHZ = 6.1;
+  } else if (want === 'steps'){
+    // The ring steps sit at (3.044, +/-3.044), top tread -0.203 — the old
+    // code had no steps branch and fell to the floor. +X only; any other
+    // aim falls back to the floor below.
+    if (axis === 'x' && dirSign > 0){
+      spot.x = 3.044; spot.z = (cross >= 0 ? 3.044 : -3.044);
+      spot.kind='steps'; spot.landY = -0.203 + _lieH; spot.surfY = -0.203;
+      spot.floorHX = 5.4; spot.floorHZ = 5.4;
+      return spot;
+    }
+    var fc = matHalf + (R.GS6_PAST_MAT || 0.94);   // 3.92 — the solid GS6 number
+    if (axis === 'x'){ spot.x = dirSign*fc; spot.z = cross; } else { spot.z = dirSign*fc; spot.x = cross; }
+    spot.kind='floor';
   } else if (want === 'table'){
-    // BANNON-SIDE DEFAULT (unmeasured in the 2K26 files): table at the side, top -0.289
-    var tc = matHalf + 1.82;   // 4.80
-    if (axis === 'x'){ spot.x = dirSign*tc; spot.z = cross; } else { spot.z = dirSign*tc; spot.x = cross; }
-    spot.kind='table'; spot.landY = (R.TABLE_TOP!=null ? R.TABLE_TOP : -0.289); spot.floorHX = 5.4; spot.floorHZ = 5.4;
+    // No table on the sides this legacy path throws along (the announce
+    // table is +Z only — the directed path bannonDirLandingSpot owns that
+    // spot). Fall back to the floor rather than resting at table height
+    // in mid-air.
+    var fc = matHalf + (R.GS6_PAST_MAT || 0.94);   // 3.92 — the solid GS6 number
+    if (axis === 'x'){ spot.x = dirSign*fc; spot.z = cross; } else { spot.z = dirSign*fc; spot.x = cross; }
+    spot.kind='floor';
   } else {
     var fc = matHalf + (R.GS6_PAST_MAT || 0.94);   // 3.92 — the solid GS6 number
     if (axis === 'x'){ spot.x = dirSign*fc; spot.z = cross; } else { spot.z = dirSign*fc; spot.x = cross; }
@@ -30339,7 +30487,7 @@ window.bannonBallisticRingtoss = function(s){
   for (var _ji in opp.V){ var _jv = opp.V[_ji]; if (_jv) _jv.impulse(_svx, _svy, 0); }
   opp.V.head.impulse(_svx*0.05, _svy*0.10, 0);
   opp.V.pelvis.impulse(-_svx*0.05, -_svy*0.10, 0);
-  opp._ballistic = { t:0, dur:fl.T, fromX:x0, fromY:y0, fromZ:opp.V.pelvis.pos.z, toX:spot.x, toZ:spot.z, landY:spot.landY, kind:spot.kind, vx:_svx, vy:_svy, driven:!!fl.driven, g:(fl.g||10), fromZone:(s.fromZone || att.zone || 'RING') };
+  opp._ballistic = { t:0, dur:fl.T, fromX:x0, fromY:y0, fromZ:opp.V.pelvis.pos.z, toX:spot.x, toZ:spot.z, landY:spot.landY, surfY:(spot.surfY!=null?spot.surfY:spot.landY), kind:spot.kind, vx:_svx, vy:_svy, driven:!!fl.driven, g:(fl.g||10), fromZone:(s.fromZone || att.zone || 'RING') };
   if (spot.floorHX){ opp._floorHX = spot.floorHX; opp._floorHZ = spot.floorHZ; }
   this.state = 'idle'; this.stateTime = 0;
   try{ camShake = Math.max(camShake||0, 0.6); triggerHitStop(0.10); if (typeof flashScreen === 'function') flashScreen(0.25); }catch(e){}
@@ -30461,9 +30609,19 @@ if (typeof Fighter !== 'undefined' && !Fighter.prototype.updateRagdoll.__ropePhy
             _gv.pos.x += _dx; _gv.pos.y += _dy; _gv.pos.z += _dz;
             _gv.old.x += _dx; _gv.old.y += _dy; _gv.old.z += _dz; }
         }
-        if (p2.y <= b2.landY + 0.12 || b2.t >= b2.dur || b2.t > b2.dur + 0.6){
+        // ZONE-CONTACT FIX: do not complete on height alone — for a high
+        // landing (table top, landY -0.009) the pelvis crosses landY+0.12
+        // early in the flight, the guide cuts out, and the body lands
+        // 2.1 m short of the table (the fixed-table run: z 4.40 vs the
+        // called 6.525). Complete when the flight time is up, or when the
+        // pelvis is at the landing height AND horizontally at the spot.
+        var _rem = Math.hypot(b2.toX - p2.x, b2.toZ - p2.z);
+        if (b2.t >= b2.dur || b2.t > b2.dur + 0.6 || (p2.y <= b2.landY + 0.12 && _rem < 0.5)){
           this.zone='FLOOR'; this.zoneY=(window.ZONE_Y?window.ZONE_Y.FLOOR:-1.0668);
-          if (b2.kind === 'table') this.zoneY = b2.landY;   // table top is the floor the body rests on
+          // ZONE-CONTACT FIX: the rest surface (not the pelvis rest height)
+          // is the floor the body rests on — table top / steps top for
+          // those kinds, floor otherwise.
+          if (b2.kind === 'table' || b2.kind === 'steps') this.zoneY = (b2.surfY != null ? b2.surfY : b2.landY);   // table/steps top is the floor the body rests on
           this._ballistic = null;
           this._ropeLanded = { kind:b2.kind, x:+p2.x.toFixed(2), z:+p2.z.toFixed(2), y:+p2.y.toFixed(2) };
         }
@@ -30741,7 +30899,14 @@ window.bannonDirLandingSpot = function(att, u, want){
   var cross = (axis === 'x') ? (att.z || 0) : (att.x || 0);
   cross = Math.max(-1.5, Math.min(1.5, cross));
   var kind = want || ((window.BANNON_DIR_GRAPPLE && window.BANNON_DIR_GRAPPLE.landing) || 'floor');
-  var spot = { kind:kind, landY:floorY, x:0, z:0, axis:axis, dirSign:dirSign };
+  // ZONE-CONTACT FIX: landY is the PELVIS rest height (surface + lying
+  // thickness), not the ground — the arc guide drives the pelvis to landY,
+  // so a ground-height landY buried the mesh under the surface. surfY is
+  // the surface itself (for the _ballistic completion's zoneY). The lie
+  // height is the mesh-aware zone lie (0.28), not RAG_LIE (0.11) — the
+  // skinned mesh hangs ~0.28 below the pelvis when lying flat.
+  var _lieH = (typeof window.BANNON_ZONE_LIE !== 'undefined' ? window.BANNON_ZONE_LIE : 0.28);
+  var spot = { kind:kind, landY:floorY + _lieH, surfY:floorY, x:0, z:0, axis:axis, dirSign:dirSign };
   var d = 0;
   if (kind === 'barricade'){
     // In front of the barricade face on this side (face − 0.48).
@@ -30749,13 +30914,35 @@ window.bannonDirLandingSpot = function(att, u, want){
     d = face - 0.48;
     spot.floorHX = 6.1; spot.floorHZ = 6.1;
   } else if (kind === 'table'){
-    d = matHalf + 1.82;   // 4.80 — BANNON-SIDE DEFAULT (unmeasured)
-    spot.landY = (R.TABLE_TOP != null ? R.TABLE_TOP : -0.289);
-    spot.floorHX = 5.4; spot.floorHZ = 5.4;
+    // ZONE-CONTACT FIX: the old spot (matHalf + 1.82 = 4.80) is 1.24 m
+    // short of the real announce table (PropsSet (0, 6.525), top z 6.044-
+    // 7.199) — the body "rested" at table height in mid-air. The table
+    // exists only on the +Z side; any other aim falls back to the floor.
+    if (axis === 'z' && dirSign > 0){
+      spot.x = 0; spot.z = 6.525;
+      spot.landY = (R.TABLE_TOP != null ? R.TABLE_TOP : -0.289) + _lieH;
+      spot.surfY = (R.TABLE_TOP != null ? R.TABLE_TOP : -0.289);
+      spot.floorHX = 5.4; spot.floorHZ = 7.7;   // ZONE-CONTACT FIX: the
+      // floor clamp (floorHit) must cover the table far edge (7.199), not
+      // stop at 5.4 — the old 5.4 held table bodies at z<=5.4.
+      return spot;
+    }
+    spot.kind = 'floor';
+    d = matHalf + (R.GS6_PAST_MAT || 0.94);
   } else if (kind === 'steps'){
-    d = matHalf + 1.32;   // 4.30 — BANNON-SIDE DEFAULT (unmeasured)
-    spot.landY = -0.203;  // top step (registry)
-    spot.floorHX = 5.4; spot.floorHZ = 5.4;
+    // ZONE-CONTACT FIX: the old spot (matHalf + 1.32 = 4.30) is not on the
+    // steps — the ring steps sit at (3.044, +/-3.044), top tread -0.203.
+    // The steps exist only on the +X side; any other aim falls back to
+    // the floor. The cross picks the nearer steps (attacker's z sign).
+    if (axis === 'x' && dirSign > 0){
+      spot.x = 3.044; spot.z = (cross >= 0 ? 3.044 : -3.044);
+      spot.landY = -0.203 + _lieH;
+      spot.surfY = -0.203;
+      spot.floorHX = 5.4; spot.floorHZ = 5.4;
+      return spot;
+    }
+    spot.kind = 'floor';
+    d = matHalf + (R.GS6_PAST_MAT || 0.94);
   } else {
     d = matHalf + (R.GS6_PAST_MAT || 0.94);   // 3.92 — measured GS6 number
     spot.kind = 'floor';
@@ -30917,7 +31104,7 @@ window.bannonDirectedRingtoss = function(s){
   for (var _ji in opp.V){ var _jv = opp.V[_ji]; if (_jv) _jv.impulse(svx, svy, svz); }
   opp.V.head.impulse(svx*0.05, svy*0.10, svz*0.05);
   opp.V.pelvis.impulse(-svx*0.05, -svy*0.10, -svz*0.05);
-  opp._ballistic = { t:0, dur:fl.T, fromX:x0, fromY:y0, fromZ:z0, toX:sp.x, toZ:sp.z, landY:sp.landY, kind:sp.kind, vx:(sp.x - x0)/Math.max(0.01, fl.T), vy:svy, driven:!!fl.driven, g:(fl.g||10), fromZone:(s.fromZone || att.zone || 'RING') };
+  opp._ballistic = { t:0, dur:fl.T, fromX:x0, fromY:y0, fromZ:z0, toX:sp.x, toZ:sp.z, landY:sp.landY, surfY:(sp.surfY!=null?sp.surfY:sp.landY), kind:sp.kind, vx:(sp.x - x0)/Math.max(0.01, fl.T), vy:svy, driven:!!fl.driven, g:(fl.g||10), fromZone:(s.fromZone || att.zone || 'RING') };
   if (sp.floorHX){ opp._floorHX = sp.floorHX; opp._floorHZ = sp.floorHZ; }
   this.state = 'idle'; this.stateTime = 0;
   try{ camShake = Math.max(camShake||0, 0.6); triggerHitStop(0.10); if (typeof flashScreen === 'function') flashScreen(0.25); }catch(e){}
@@ -40210,7 +40397,7 @@ try{ window.MANIFESTO && window.MANIFESTO.register({ key:'v114.biomech',kind:'lo
 
       if (this.ragdoll && this.V && typeof RING !== 'undefined') {
         const MAX_BONE_VEL = 0.35; // Maximum biological travel distance per frame (~21 m/s)
-        const floorHeight = (this.zone === 'FLOOR') ? RING.floorY - 0.85 : RING.floorY;
+        const floorHeight = (typeof window.bannonRestYAt === 'function' && this.V && this.V.pelvis) ? window.bannonRestYAt(this.V.pelvis.pos.x, this.V.pelvis.pos.z) : ((this.zone === 'FLOOR') ? RING.floorY - 0.85 : RING.floorY);
 
         for (const j in this.V) {
           const v = this.V[j];
@@ -40805,7 +40992,7 @@ try{ window.MANIFESTO && window.MANIFESTO.register({ key:'v114.biomech',kind:'lo
 
       // Xash3D Movement Prediction
       if (this.V && this.ragdoll) {
-        const floorY = (this.zone === 'FLOOR' && typeof RING !== 'undefined') ? RING.floorY - 0.85 : (typeof RING !== 'undefined' ? RING.floorY : 0);
+        const floorY = (typeof window.bannonRestYAt === 'function' && v) ? window.bannonRestYAt(v.pos.x, v.pos.z) : ((this.zone === 'FLOOR' && typeof RING !== 'undefined') ? RING.floorY - 0.85 : (typeof RING !== 'undefined' ? RING.floorY : 0));
         
         for (const ft of ['ftL', 'ftR', 'knL', 'knR', 'head']) {
            const v = this.V[ft];
@@ -41756,7 +41943,11 @@ try{ window.MANIFESTO && window.MANIFESTO.register({ key:'v114.biomech',kind:'lo
     try {
       const _p2gy = (typeof window.bannonGroundYAt === 'function') ? window.bannonGroundYAt : null;
       const _p2tt = (window.BANNON_ROPE_RING && window.BANNON_ROPE_RING.TABLE_TOP != null) ? window.BANNON_ROPE_RING.TABLE_TOP : -0.289;
-      const _p2floor = (x, z) => { if (_p2gy){ const _g = _p2gy(x, z); if (Math.abs((this.zoneY||0) - _p2tt) < 0.05) return _p2tt; return _g; } return RING.floorY + (this.zoneY||0); };
+      // ZONE-CONTACT FIX: the clamp floor is the rest surface at the joint's
+      // own position (table/steps tops included) — the old zoneY table check
+      // read a zoneY the rope wrapper overwrites every tick from position,
+      // so it flapped and the table/steps floors were wrong half the time.
+      const _p2floor = (x, z) => { if (typeof window.bannonRestYAt === 'function') return window.bannonRestYAt(x, z); if (_p2gy){ const _g = _p2gy(x, z); if (Math.abs((this.zoneY||0) - _p2tt) < 0.05) return _p2tt; return _g; } return RING.floorY + (this.zoneY||0); };
       const _p2pz = (this.V && this.V.pelvis) ? this.V.pelvis.pos : null;
       if (_p2pz && _p2pz.y <= _p2floor(_p2pz.x, _p2pz.z) + 0.50){
         for (const _p2j of JOINTS){ const _v = this.V[_p2j]; if (!_v) continue;
@@ -93600,9 +93791,23 @@ try{ console.log('%c[BANNON_ARENAS_2K26] live v3.1 — 18 Bannon arenas on 2K26 
     // #13: clamp the ragdoll root AND every V joint to the arena box.
     // This is the fix for the z-axis clamp bug at updateRagdoll's tail:
     // f.z was assigned after _zoneClamp(), so Z was never clamped.
+    // ZONE-CONTACT FIX: the Y floor was a hardcoded -0.5 — a mat-era
+    // constant that predates the measured ringside floor (-1.0668). It ran
+    // in postUpdate AFTER updateRagdoll, so it lifted every ring-out body
+    // back up to exactly -0.5 no matter what the settle/pin did (the
+    // pelvis sat at -0.5 in every baseline run, and the pin's -0.847 was
+    // undone by this clamp every frame — J kept -0.847, V read -0.5).
+    // The floor is now the rest surface under each joint (position truth:
+    // table/steps tops included), minus 0.02 so impact compression is not
+    // teleported and the P2 clamp keeps doing the exact placement.
     try{
       if (!CFG.launchGuards || !f.V) return;
-      var bx = arenaHalf() + 1.5, bz = arenaHalfZ() + 1.5;
+      // ZONE-CONTACT FIX: the arena box was arenaHalf()+1.5 (~4.48) — but
+      // the ringside zones extend past it (barricade face 6.03, announce
+      // table far edge 7.199), so ring-out bodies were clamped at z/x
+      // ~4.44 and never reached the barricade (5.55) or the table
+      // (6.525). The box now covers the measured staging extents + margin.
+      var bx = 6.6, bz = 7.7;
       var clamped = false;
       for (var n in f.V){
         var p = f.V[n];
@@ -93610,7 +93815,8 @@ try{ console.log('%c[BANNON_ARENAS_2K26] live v3.1 — 18 Bannon arenas on 2K26 
         var c = false;
         if (p.pos.x > bx){ p.pos.x = bx; c = true; } else if (p.pos.x < -bx){ p.pos.x = -bx; c = true; }
         if (p.pos.z > bz){ p.pos.z = bz; c = true; } else if (p.pos.z < -bz){ p.pos.z = -bz; c = true; }
-        if (p.pos.y > 3.5){ p.pos.y = 3.5; c = true; } else if (p.pos.y < -0.5){ p.pos.y = -0.5; c = true; }
+        var _yFloor = (typeof window.bannonRestYAt === 'function') ? window.bannonRestYAt(p.pos.x, p.pos.z) - 0.02 : -1.09;
+        if (p.pos.y > 3.5){ p.pos.y = 3.5; c = true; } else if (p.pos.y < _yFloor){ p.pos.y = _yFloor; c = true; }
         if (c){ if (p.old){ p.old.x = p.pos.x; p.old.y = p.pos.y; p.old.z = p.pos.z; } clamped = true; }
       }
       if (f._zoneClamp) f._zoneClamp();
