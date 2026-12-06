@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   run-one:
-    runs-on: ${{ vars.BANNON_RUNNER || 'ubuntu-latest' }}
+    runs-on: [self-hosted, bannon]
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4

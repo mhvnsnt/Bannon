@@ -8,7 +8,7 @@ permissions:
   pull-requests: read
 jobs:
   instruction-gate:
-    runs-on: ${{ vars.BANNON_RUNNER || 'ubuntu-latest' }}
+    runs-on: [self-hosted, bannon]
     steps:
       - uses: actions/checkout@v4
         with:

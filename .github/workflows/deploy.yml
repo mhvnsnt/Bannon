@@ -16,7 +16,7 @@ on:
 jobs:
   build:
     if: github.event.pull_request.merged == true || github.event_name == 'push'
-    runs-on: ${{ vars.BANNON_RUNNER || 'ubuntu-latest' }}
+    runs-on: [self-hosted, bannon]
     defaults:
       run:
         working-directory: godmode

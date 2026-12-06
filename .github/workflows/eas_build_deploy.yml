@@ -8,7 +8,7 @@ on:
 jobs:
   deploy_eas:
     name: Build & Submit to Apple TestFlight & Google Play Console
-    runs-on: ${{ vars.BANNON_RUNNER || 'ubuntu-latest' }}
+    runs-on: [self-hosted, bannon]
     steps:
       - name: 📥 Checkout Repository
         uses: actions/checkout@v4
