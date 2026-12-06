@@ -2580,3 +2580,34 @@ http://132.145.194.139/bannon/BANNON_v150.html (the bare /bannon/ is the arcade 
 Full open-work list + the 2K26 decode selection: docs/HANDOFF_CURRENT_WORK.md wave 5.
 
 Pull-in-first law (owner, Nov 27 2026): see AGENTS.md — never hand-tool or build from scratch what already exists; pull in complete existing work first.
+
+## WHO HAS THE LAST WORD ON A BONE (2026-12-06) — measured on the live game, read before touching animation
+Owner: "what would get the animations and skeletons and rigs ... working correctly and not glitching ... not resetting
+every frame ... for every character." Measured with `tools/harness/pose_ledger.cjs --url <live> --p1 STING --p2 LOCOMOTIVE`
+(and BANNON/VIPER). Full table + plan: docs/HANDOFF_CURRENT_WORK.md section 2026-12-06.
+- **FINAL AUTHORITY is the metric** — which source line wrote a bone LAST in the frame is what the player sees. Counting
+  writers only says how crowded a bone is. 2K26 body in `attack`: string puppet (20988) 47%, ANIMFIX DE-POP 34%, real
+  animation 19%. Mixamo body standing: puppet 44%, DE-POP 28%, mocap 27%.
+- **DE-POP (ANIMFIX v1.1+) is a speed cap that hides two writers fighting.** 8–12 clamps EVERY frame in strikes/grabs on 2K
+  bodies and in plain idle on Mixamo bodies; it also slows real fast strikes. It makes the A→B→A flip counter read clean
+  (every step held under 20°) — so measure ZIG-ZAG (direction reversals) and the clamp rate, not flips, while it is on.
+- **INSTRUMENT TRAP: key writers by LINE, not line:column.** `q.copy(rest).multiply(rq)` fires the change callback twice from
+  one line; line:col keys made BANNON_TWIST's single write look like two authorities fighting on every 2K twist bone.
+- **BANNON_TWIST WRUNG EVERY 2K26 FOREARM 30°/60° AT REST — FIXED.** The 2K template's J_Wrist binds with a 90° roll about
+  the forearm; the driver read raw child rotation. Now bind-relative (inverse bind matrices); `TWIST_REST_RELATIVE=false`
+  reverts. `tools/harness/twist_truth.cjs` A/B: error 0.0° vs 30/60°. `tools/model_diag/twist_rest.cjs --sweep`: 165/205
+  2K26 GLBs carry the roll. Canonical source is tools/attire/BANNON_ATTIRE.js (Muse lane j4c), injected inline in both HTMLs.
+- **THE FIX ORDER (2K26 base first):** one director per bone per frame (graph: base → move → reaction → IK → physics, written
+  once; the puppet stops writing the visible body) · a real clip per state/move on ONE skeleton (2K26 strikes on 2K bodies are
+  the first gap; Mixamo bodies → 2K skeleton by transfer_weights) · inertialized hand-offs instead of DE-POP · preload each
+  fighter's base clips during the entrance (first seconds of a match are 61% puppet) · close loop seams at import · gate it.
+- **LANDING WITHOUT A FULL CHECKOUT:** main moved 224k files past this clone; a merge would need GBs. Build in a scratch dir
+  from `git cat-file blob` of exactly the files the build reads (git archive HUNG on a lazy fetch — cat-file per blob did not),
+  `build_web.cjs --force` only after `--check` proved dist == build(src) first, then land through the Git Data API
+  (blobs → tree on main's tree → commit → compare must list only the intended paths → fast-forward the branch). Test a build
+  against the LIVE assets with Playwright `page.route('**/BANNON_v150.html', fulfill(localBuild))` (`--swap`).
+- **ONE MISSING `var` KILLED ~29k LINES ON THE LIVE GAME (found 2026-12-06).** The fold dropped the first five lines of
+  BANNON_MOVEMENT's newer copy; `OFF_AT_LOAD is not defined` at live line 49211 halts the whole script block (48390→78347).
+  PERF_BOOT / PERF_MATCH / PERF_FRAME / MATCH_TIER / FACEPAINT / LADDER_FINISHERS / SHOWCASE_MATCH / WEAPONS_2K are undefined
+  live. A page error is never "just noise": in a browser an uncaught throw at a script block's top level skips the REST OF
+  THE BLOCK. Always ask what comes after the throw point. Reviving it also runs 35 duplicated module copies first — A/B it.
