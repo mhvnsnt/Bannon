@@ -1073,3 +1073,41 @@ the live assets (current main vs repair, same machine, same run window):
   spans script tags (expected).
 - Still dead on the live link after this PR: BANNON_WEAPONS_2K, BANNON_MATCH_TIER and the WH_* hair / cloth / collision /
   springbone / cape modules that sit after the JOLT fragment.
+
+## 2026-12-06 (evening) — Claude: THE 2K26 DATA IS ALREADY IN THE REPO — the game plays a sliver of it. The wiring plan, and step 1
+Owner: "get all the 2K26 stuff finished ... and all of it in so you can stop improvising and hand tooling." Measured on main
+(bb0736a), so nobody re-derives it:
+- **31,521 decoded 2K26 clips** in `assets/moves/2k26/clips-animit/<HASH>.json` (+10,409 in `clips-animit-retargeted/`). Every
+  file names itself: `clip_hash`, `motion_id`, `move_name`, frames, source `MotionArea_*.clips`. `BANNON_K26.play(f, hash)` /
+  ANIMFIX already play any of them natively on a 2K body (J_ skeleton, FK-verified frame conversion).
+- **The REAL 2K26 movesets: `assets/moves/moveset-2k26/`** — 673 wrestlers x 358 slots from `CharMoveSetDataTable.jsfb`
+  (158,917 assignments), `slot-map.json` (slot -> situation -> Bannon slot names, e.g. slots 0-2 "standing strikes (light)" ->
+  `stand_light_*`), per-wrestler files with `curated_109` (e.g. Cody Rhodes slot 0 = "Right Punch to Head 3", move 40060).
+  Named so far: CM Punk, Roman Reigns, Cody Rhodes, Iyo Sky, Rhea Ripley, Bianca Belair, Liv Morgan, Alexa Bliss, Nia Jax,
+  Jey Uso + managers/refs; the rest are charId-only until `CharacterMapping.jsfb` lands (Sting/Toxin is one of those).
+- **Move -> clip links:** `animit-move-map.json` (8,321 2K26 moves by category: 3,306 front grapples, 1,333 standing strikes,
+  1,125 taunts, 654 ground, 652 corner, 489 dives...; 1,413 with exact clip hashes), `move-clip-linkage.json` (8,167 move ids
+  -> clip ids), `animit-clip-map.json` (11,372 clip ids -> motion + name + class), `k26-contact-timing.json`, `role-map.json`.
+- **What the PLAYABLE game reads:** `moveset-2k26/` 0 times; `animit-move-slots` 0; `clip-catalog` 0;
+  `BANNON_CLIPS2K26` reads a 97-entry manifest from PR #231. The moveset library README says "wired into Bannon" — that is the
+  React moveset editor (`src/data/moveset2k26.ts`), NOT `BANNON_v150.html`.
+- **Why strikes on 2K bodies look like the puppet even where a real 2K26 strike IS pinned:** BANNON_K26_COMBAT pins a BAKED
+  copy (`K26_*` in `assets/moves/clips`, converted for the procedural rig) — it drives `f.J`, and the 2K body then chases the
+  procedural rig through the retarget. Measured: a 2K body in `attack` = puppet 47%, DE-POP 34%, real animation 19%.
+
+### STEP 1 (this PR): ANIMFIX v1.4 ACTION — the pinned 2K26 strike plays NATIVELY on a 2K body
+At the engine's single clip-resolution point (`window.__resolveMoveClip`), a resolved clip that is a baked 2K26 capture
+(`k26-baked-manifest.json`: baked name -> source `clipHash` + `frameRange`) becomes an ANIMFIX `action` clip: the ORIGINAL
+decoded clip on the J_ skeleton, **locked to the engine's own `attackPhase`** (so the hit still lands on the frame the engine
+scores it — the engine advances attackPhase at the clip's own length), crossfading 0.06 s, and DE-POP stands aside while it is
+at full weight (it is the one author of the body). `window.ANIMFIX_ACTION = false` restores the old path. Measured A/B on the
+live assets: **mixed, so it ships OPT-IN (`window.ANIMFIX_ACTION = true`) until tuned.** STING vs LOCOMOTIVE, `pose_ledger.cjs --swap --p1 STING --p2 LOCOMOTIVE` with and without it, same build: in `attack` the native 2K26 share rose **8% -> 20%** and the puppet fell **38% -> 30%**, but DE-POP clamps went **5 -> 10 per frame** and bone reversals **1.3 -> 3 per frame** — the jump between the puppet pose and the clip pose at each hand-off (in and out) is exactly what DE-POP catches. Only 20-29 attack frames per arm, so treat it as direction, not proof. Next, in this order: (1) log `BANNON_ANIMFIX.stats().action` (set / played / missNoBake) during the drive — the driven jab/kick may resolve to captures that are not baked 2K26 clips; (2) start the action from the CURRENT 2K26 idle pose (ANIMFIX already fades clip->clip; the jump is puppet->clip because ANIMFIX hands 'attack' to the engine for a frame first) — claim the attack state in the same frame the resolver fires; (3) hold the action's last frame and crossfade straight into idle; (4) re-measure with 100+ attack frames. Evidence: `docs/evidence/action_layer_2026-12-06/`.
+
+### STEP 2 (next): every move from the wrestler's REAL 2K26 moveset
+1. Index: for each 2K26 move id -> its decoded attacker clip hash(es) (+ receiver where paired), from `move-clip-linkage.json` +
+   the self-describing decoded files; contact timing from `k26-contact-timing.json`.
+2. Source: add `2k26` to the per-game moveset registry the engine already has (the COARSE map `stand_light_neutral ->
+   ST_F_LIGHT` etc. in BANNON_AKI_MOVES); a 2K26 character's ACTIVE moveset = his own 358-slot set via `curated_109`.
+3. Play: the same ACTION layer, keyed by move id instead of baked name — 2K bodies natively; Mixamo bodies via
+   `clips-animit-retargeted/` (or after the 2K-skeleton weight transfer).
+4. Preload each fighter's equipped slots during his entrance (no download at the bell).

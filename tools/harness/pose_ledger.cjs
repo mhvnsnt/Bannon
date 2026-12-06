@@ -308,6 +308,12 @@ function PROBE(){
     if (has('depopoff')) await page.addInitScript(() => { window.ANIMFIX_DEPOP = false; });
     // --notwistfix: control arm for the twist-helper rest fix (BANNON_TWIST rest-relative).
     if (has('notwistfix')) await page.addInitScript(() => { window.TWIST_REST_RELATIVE = false; });
+    // --noaction: control arm for ANIMFIX v1.4's native 2K26 strike playback.
+    if (has('noaction')) await page.addInitScript(() => { window.ANIMFIX_ACTION = false; });
+    if (has('action')) await page.addInitScript(() => { window.ANIMFIX_ACTION = true; });
+    // --swap <file>: serve a local build in place of the hosted HTML, so a change is measured against the exact
+    // assets the phone loads (everything else still comes from --url).
+    if (arg('swap', null)) await page.route('**/BANNON_v150.html', r => r.fulfill({ status: 200, contentType: 'text/html', body: fs.readFileSync(arg('swap')) }));
     await page.addInitScript(PROBE);
     await page.goto(REMOTE || `http://127.0.0.1:${port}/BANNON_v150.html`, { waitUntil:'domcontentloaded', timeout:180000 });
     if (await waitFor(async () => (await gs()) === 'menu', 120000, 'the menu')){

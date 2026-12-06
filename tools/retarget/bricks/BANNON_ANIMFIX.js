@@ -33,7 +33,7 @@
 (function(){
   'use strict';
   if (window.BANNON_ANIMFIX) return;
-  var VERSION = '1.3.0';
+  var VERSION = '1.4.0';
   var CFG = {
     idle:  ['A55F81B6E80E4928'],
     stance:'17926A6CD2694320',
@@ -168,6 +168,19 @@
   function want(f, dt){
     var st = f.state, A = f._afx, spd = groundSpeed(f, dt);
     if (A.lastSt !== st){ A.prevSt = A.lastSt; A.lastSt = st; }
+    // v1.4 ACTION (Claude engine lane, 2026-12-06): a strike whose clip resolves to a baked 2K26 capture plays the
+    // ORIGINAL decoded 2K26 clip natively on the J_ skeleton, locked to the engine's own attackPhase so the hit lands
+    // on the frame the engine scores it. MEASURED before: a 2K body in 'attack' showed the procedural puppet on 47% of
+    // its bones and DE-POP on 34% — the baked clip drove the procedural rig and the 2K body chased it.
+    // OPT-IN (window.ANIMFIX_ACTION = true) until tuned: measured A/B on the live assets — native share in 'attack' 8% -> 20%,
+    // puppet 38% -> 30%, but DE-POP clamps 5 -> 10 per frame and reversals 1.3 -> 3 per frame from the puppet<->clip jumps at
+    // each hand-off. See docs/HANDOFF_CURRENT_WORK.md 2026-12-06 (evening) for the next steps.
+    var X = f._afxAction;
+    if (X && window.ANIMFIX_ACTION === true && !f.ragdoll){
+      if (st !== 'attack' || f.attackData !== X.m || performance.now() > X.until){ f._afxAction = null; }
+      else if (cache[X.hash]){ ACT.played++; return { hash: X.hash, kind: 'action', loop: false, rate: 0, fade: 0.06, lock: X.lock, win: X.win, act: X.id }; }
+      else { load(X.hash).catch(function(){}); }
+    }
     if (!f.ragdoll && window.ANIMFIX_REACT !== false && window.ANIMFIX_R4 !== false && (f.reboundT > 0 || (A.cur && A.cur.kind === 'react:rope_rebound' && !A.cur.out && A.cur.t < A.cur.dur - 0.05)) && (st === 'run' || st === 'walk' || st === 'idle')){
       if (clipDriven(f)){ RST.skippedClip++; return null; } var Lr = REACT.rope_rebound, hr = (A.cur && A.cur.kind === 'react:rope_rebound') ? A.cur.hash : firstLoaded(Lr);
       if (hr && cache[hr]){ if (!(A.cur && A.cur.kind === 'react:rope_rebound')) RST.binds.rope_rebound = (RST.binds.rope_rebound || 0) + 1; return { hash: hr, kind: 'react:rope_rebound', loop: false, rate: 1.4, fade: 0.1, strip: true }; } }
@@ -217,10 +230,10 @@
     var W = want(f, dt);
     if (W && !cache[W.hash]){ if (!A.loading || A.loading !== W.hash){ A.loading = W.hash; load(W.hash).then(function(){ A.loading = null; }, function(e){ A.loading = null; ST.lastErr = String(e && e.message || e).slice(0, 140); }); } W = null; }
     if (!W){ if (A.cur && !A.cur.out){ A.cur.out = true; ST.handoffs++; if (A.cur.lock){ A.cur.lock = null; A.cur.rate = 0; A.cur.loop = false; } } if (A.prev && !A.prev.out) A.prev.out = true; }
-    else if (!A.cur || A.cur.hash !== W.hash || A.cur.out || A.cur.kind !== W.kind){
+    else if (!A.cur || A.cur.hash !== W.hash || A.cur.out || A.cur.kind !== W.kind || (W.act != null && A.cur.act !== W.act)){
       var ph = 0; if (A.cur && A.cur.kind === 'loco' && W.kind === 'loco' && A.cur.dur) ph = A.cur.t / A.cur.dur;
       var P = mk(f, W.hash, { rate: W.rate, loop: W.loop, instant: W.instant, fade: W.fade, kind: W.kind, lock: W.lock, strip: W.strip });
-      if (P){ P.t = ph * P.dur; if (W.kind === 'stance') P.t = 0; if (A.cur && !A.cur.out && A.cur.w > 0.05){ A.prev = A.cur; if (A.prev.lock){ A.prev.lock = null; A.prev.rate = 0; A.prev.loop = false; } } else A.prev = null; A.cur = P; ST.plays++; if (W.kind === 'getup') ST.getups++; }
+      if (P){ P.t = ph * P.dur; if (W.kind === 'stance') P.t = 0; if (W.win){ P.win = W.win; P.t = W.win[0]; } if (W.act != null) P.act = W.act; if (A.cur && !A.cur.out && A.cur.w > 0.05){ A.prev = A.cur; if (A.prev.lock){ A.prev.lock = null; A.prev.rate = 0; A.prev.loop = false; } } else A.prev = null; A.cur = P; ST.plays++; if (W.kind === 'getup') ST.getups++; }
     } else { A.cur.rate = W.rate == null ? A.cur.rate : W.rate; }
     if (A.cur) advance(A.cur, dt); if (A.prev) advance(A.prev, dt);
     var any = (A.cur && A.cur.w > 0) || (A.prev && A.prev.w > 0);
@@ -261,6 +274,25 @@
     var k = 1 - e; m.rotation.y += P.align.yaw * k; m.updateMatrixWorld(true);
     if (k > 0){ hips.getWorldPosition(_v0); var tx = (f.x || 0) + (m.position.x - _v0.x), tz = (f.z || 0) + (m.position.z - _v0.z); m.position.x += (tx - m.position.x) * k; m.position.z += (tz - m.position.z) * k; }
   }
+  // ── v1.4 ACTION: which strikes are 2K26 captures (k26-baked-manifest.json is the baker's own record of each baked
+  // clip's source hash + frame window), set at the engine's single clip-resolution point ────────────────────
+  var ACT = { n: 0, set: 0, played: 0, missNoBake: 0, depopSkipped: 0, manifest: 0 }, BAKED = null;
+  function loadBaked(){ if (BAKED) return; BAKED = {};
+    try { fetch('assets/moves/2k26/k26-baked-manifest.json').then(function(r){ return r && r.ok ? r.json() : null; })
+      .then(function(j){ if (!j || !j.clips) return; j.clips.forEach(function(c){ BAKED[c.name] = c; }); ACT.manifest = j.clips.length; }).catch(function(){}); } catch (e) {} }
+  function setAction(f, m, clipName){
+    if (window.ANIMFIX_ACTION !== true || !on() || !f || !m || !f.model || !f.model.userData.rig2k || f.state !== 'attack') return;
+    var X = f._afxAction; if (X && X.m === m && X.name === clipName) return;   // the resolver runs every attack frame
+    var B = BAKED && BAKED[String(clipName || '')]; if (!B || !B.clipHash){ if (clipName) ACT.missNoBake++; return; }
+    var fr = B.frameRange || [0, Math.round((B.dur || 1) * 60)];
+    f._afxAction = { m: m, name: clipName, hash: String(B.clipHash).toUpperCase(), win: [fr[0] / 60, fr[1] / 60], id: ++ACT.n,
+      until: performance.now() + ((B.dur || 2) + 2) * 1000, lock: function(){ return Math.max(0, Math.min(1, f.attackPhase || 0)); } };
+    ACT.set++; if (!cache[f._afxAction.hash]) load(f._afxAction.hash).catch(function(){});
+  }
+  (function wrapResolve(n){ var r = window.__resolveMoveClip;
+    if (typeof r === 'function' && !r.__afxAct){ var w = function(f, m){ var c = r.apply(this, arguments); try { setAction(f, m, c); } catch (e) {} return c; };
+      for (var k in r){ if (/^__/.test(k)) w[k] = r[k]; } w.__afxAct = 1; window.__resolveMoveClip = w; loadBaked(); return; }
+    if ((n || 0) < 240) setTimeout(function(){ wrapResolve((n || 0) + 1); }, 250); })(0);
   // ── install: outermost updateFighterModel wrapper ─────────────────────────
   var _last = new WeakMap();
   function step(f){
@@ -298,6 +330,9 @@
     var D = U.__dp || (U.__dp = { t: now, ref: null, cur: [] });
     if (D.t !== now){ var dt = Math.min(0.1, Math.max(0, (now - D.t) / 1000)); D.dt = dt; D.t = now; D.ref = D.cur.map(function(q){ return q.clone(); }); }
     var dt2 = D.dt || 0; if (!D.ref || !D.ref.length || dt2 <= 0){ D.cur = list.map(function(b){ return b.quaternion.clone(); }); return; }
+    // v1.4: a 2K26 action clip at full weight is the ONE author of the body — capping it would only slow a real strike
+    var AC = f._afx && f._afx.cur;
+    if (AC && AC.kind === 'action' && AC.w >= 0.999 && window.ANIMFIX_ACTION_DEPOP !== true){ D.cur = list.map(function(b){ return b.quaternion.clone(); }); ACT.depopSkipped++; return; }
     D.dtAvg = D.dtAvg ? D.dtAvg + (Math.min(dt2, 0.05) - D.dtAvg) * 0.1 : Math.min(dt2, 0.034);
     var R4 = window.ANIMFIX_R4 !== false;
     if (R4 && dt2 > D.dtAvg * 1.35){ dt2 = D.dtAvg * 1.35; DEPOP.dtClamped++; }
@@ -644,7 +679,7 @@
     var bb = vbox(gp); var fy = (g('RING') && g('RING').floorY != null ? g('RING').floorY : 0);
     var mat = (Math.abs(gp.position.x) < 3.5 && Math.abs(gp.position.z) < 3.5) ? fy : fy - 0.83; gp.position.y += (mat + 0.02) - bb.min.y;
     gp.updateMatrixWorld(true); pr.__flatH = +(vbox(gp).getSize(new THREE.Vector3()).y).toFixed(3); ST.propFlatH = pr.__flatH; }
-  window.BANNON_ANIMFIX = { version: VERSION, config: CFG, depop: DEPOP, ground: GROUND, stats: function(){ var o = JSON.parse(JSON.stringify(ST)); o.depopClamped = DEPOP.clamped; o.fikLocks = FIK.locks; o.react = RST; o.sinkLifted = SINK.lifted; o.sinkMaxLift = SINK.maxLift; o.rebase = { clips: REBASE.rebased, applied: REBASE.applied }; o.mixReact = { url: MIXR.url, ready: !!MIXR.proxy, err: MIXR.err, frames: MIXR.frames, binds: MIXR.binds, skippedClip: MIXR.skippedClip, cur: MIXR.cur || null }; o.depopChainHits = DEPOP.chainHits; o.downRelabeled = DOWNL.relabeled; o.depopDtClamped = DEPOP.dtClamped; o.fikSolves = FIK.solves; o.groundApplied = GROUND.applied; return o; },
+  window.BANNON_ANIMFIX = { version: VERSION, config: CFG, depop: DEPOP, ground: GROUND, stats: function(){ var o = JSON.parse(JSON.stringify(ST)); o.depopClamped = DEPOP.clamped; o.fikLocks = FIK.locks; o.react = RST; o.sinkLifted = SINK.lifted; o.sinkMaxLift = SINK.maxLift; o.rebase = { clips: REBASE.rebased, applied: REBASE.applied }; o.mixReact = { url: MIXR.url, ready: !!MIXR.proxy, err: MIXR.err, frames: MIXR.frames, binds: MIXR.binds, skippedClip: MIXR.skippedClip, cur: MIXR.cur || null }; o.depopChainHits = DEPOP.chainHits; o.downRelabeled = DOWNL.relabeled; o.depopDtClamped = DEPOP.dtClamped; o.fikSolves = FIK.solves; o.groundApplied = GROUND.applied; o.action = JSON.parse(JSON.stringify(ACT)); return o; },
     mode: function(f){ return f && f._afx && f._afx.cur ? { kind: f._afx.cur.kind, hash: f._afx.cur.hash, t: f._afx.cur.t, w: f._afx.cur.w, rate: f._afx.cur.rate, prev: f._afx.prev ? f._afx.prev.hash : null } : null; } };
   try { console.log('%c[BANNON_ANIMFIX] v' + VERSION + ' live — 2K26 idle/loco/get-up on 2K bodies, clip crossfade, G=grab only (Shift+G gear)', 'color:#7CFC00'); } catch (e) {}
 })();
