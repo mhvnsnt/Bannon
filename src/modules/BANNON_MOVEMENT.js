@@ -268,6 +268,11 @@
 // selfTest drops the impulse-layer checks and asserts AR ownership of
 // BPHYS.stepAR instead. Public API gains isMatchLive (AR reads it).
 (function(){
+  'use strict';
+  var NS = 'BANNON_MOVEMENT';
+  if (window.BANNON_MOVEMENT && window.BANNON_MOVEMENT.__installed) return;
+  var OFF_AT_LOAD = window.BANNON_MOVEMENT_OFF === true;
+
   var DEFAULTS = {
     rebase: true,          // #7 clip frame conversion
     stiffness: true,       // #3 revive state half-lives
@@ -300,6 +305,13 @@
     supMaxDist: 1.5        // v1.2.0 DELEGATED no-op — the support guard served
                            // impulseBalance only (AR reads ghost feet, not _arV)
   };
+  var CFG = {};
+  for (var _k in DEFAULTS) CFG[_k] = DEFAULTS[_k];
+  try{
+    var _user = window.BANNON_MOVEMENT_CFG || {};
+    for (var _k2 in _user) if (_k2 in CFG) CFG[_k2] = _user[_k2];
+  }catch(e){}
+
   var ST = {
     disabled: OFF_AT_LOAD,
     installedAt: (typeof performance !== 'undefined' ? performance.now() : Date.now()),
@@ -314,6 +326,381 @@
     rebaseLog: [], // v1.0.7: last 100 rebase events {t, name, via}
     rkStandBase: null
   };
+
+  function clamp(v, lo, hi){ return v < lo ? lo : (v > hi ? hi : v); }
+  function finite3(x, y, z){ return isFinite(x) && isFinite(y) && isFinite(z); }
+  // _arV entries are Verlet-point-like {pos, old, pinned} — NOT plain vectors.
+  // v1.0.0 read V.ftL.x directly (undefined -> NaN support -> NaN impulse ->
+  // poisoned bodies, fighters invisible). v1.0.1's guards caught it
+  // ('balance-support', all 5 violations); v1.0.2 reads .pos properly.
+  function arVPos(entry){
+    if (!entry) return null;
+    if (entry.pos && typeof entry.pos.x === 'number') return entry.pos;
+    if (typeof entry.x === 'number') return entry; // tolerate a plain vector
+    return null;
+  }
+  // Match gate (v1.0.5, fixed v1.0.8): the brick's physics layers run ONLY
+  // during live combat. v1.0.5 gated on window.__matchLive — but that is
+  // gameState==='fight', which goes true BEFORE the entrance (startFight
+  // sets it, then fires the entrance on a 400ms timer, then rings the
+  // bell), so the layers fought the entrance choreography and ragdolled
+  // both fighters at staging (v1.0.7: rag=true/true; the triple-off
+  // bisection {balance:false, rootFF:0, footPin:false} staged CLEAN).
+  // v1.0.8 prefers the engine's own "may a body be driven at all" signal,
+  // window.__combatLive (BANNON_PHASE.combatActive(): true in a pre-bell
+  // brawl and after the bell, false during entrances) — the same signal
+  // the engine uses to hold INPUT + AI during entrances. Falls back to
+  // __matchLive, then the bare gameState global, then fails OPEN (true)
+  // so a read failure can't silently kill the fix in a match. The menu
+  // demo fighters are puppets — feeding physics into them threw both
+  // fighters to the corners and ragdolled them during boot
+  // (v1.0.0–v1.0.4: rag=true/true at staging, first rag gt=0.484 at the
+  // (3.2,-2.2) corner; base-game boot ragFrac 0.00, x within ±2.2).
+  // The rebase + stiffness revival stay always-on (pose/data level).
+  function isMatchLive(){
+    try{
+      if (typeof window !== 'undefined' && typeof window.__combatLive === 'boolean') return window.__combatLive;
+      if (typeof window !== 'undefined' && typeof window.__matchLive === 'boolean') return window.__matchLive;
+      if (typeof gameState !== 'undefined') return gameState === 'fight';
+    }catch(e){}
+    return true;
+  }
+  // First-violation logger: a non-finite impulse/velocity must NEVER reach a
+  // Rapier body (one NaN impulse poisons the body, the joints spread it to
+  // every connected body, and the fighter goes invisible). Run 1 (2026-11-20)
+  // proved it: P1's pelvis + arm went NaN in a single frame at gt=0.308 and
+  // _arV followed a frame later. Every write below validates first and logs.
+  function badVal(where, f, vals){
+    if (ST.badVals >= 5) return;
+    ST.badVals++;
+    try{
+      warn('NON-FINITE blocked at ' + where + ' state=' + (f && f.state) +
+        ' af=' + (f && f._mvAF) + ' vals=' + JSON.stringify(vals));
+      ST.lastBad = {where: where, state: f && f.state, vals: vals};
+    }catch(e){}
+  }
+  function nowMs(){ return (typeof performance !== 'undefined' ? performance.now() : Date.now()); }
+  function log(){ try{ console.log.apply(console, ['[' + NS + ']'].concat([].slice.call(arguments))); }catch(e){} }
+  function warn(){ try{ console.warn.apply(console, ['[' + NS + ']'].concat([].slice.call(arguments))); }catch(e){} }
+  function pelvisRest(){
+    try{ if (typeof REST !== 'undefined' && REST && REST.pelvis) return REST.pelvis[1] || 0.90; }catch(e){}
+    return 0.90;
+  }
+  function arenaHalf(){ try{ if (typeof ARENA_HALF !== 'undefined') return ARENA_HALF; }catch(e){} return 3.2; }
+  function arenaHalfZ(){ try{ if (typeof ARENA_HALF_Z !== 'undefined') return ARENA_HALF_Z; }catch(e){} return 2.2; }
+
+  // ============ 1. CLIP REBASE (#7) ============
+  // A clip is pelvis-relative iff its pelvis is ~[0,0,0] on EVERY key.
+  // On disk the distribution is bimodal with a clean gap (nothing between
+  // 0.001 and 0.2), so 0.05 is a safe threshold with no false positives.
+  function isPelvisRelative(clip){
+    try{
+      var ks = clip && clip.keys;
+      if (!ks || ks.length < 2) return false;
+      var anyPose = false;
+      for (var i = 0; i < ks.length; i++){
+        var p = ks[i] && ks[i].pose;
+        if (!p) continue;
+        anyPose = true;
+        var pv = p.pelvis;
+        if (!pv) return false;
+        if (Math.abs(pv[0]) > 0.05 || Math.abs(pv[1]) > 0.05 || Math.abs(pv[2]) > 0.05) return false;
+      }
+      return anyPose;
+    }catch(e){ return false; }
+  }
+  // Engine frame: +X forward, +Z left, Y up from the floor. Clip frame:
+  // +Z forward, +X left, Y up from the pelvis. Conversion (no sign flips):
+  //   (x, y, z)_engine = (z_clip, y_clip + pelvisRest, x_clip)
+  function rebaseClip(name, clip, via){
+    try{
+      if (!clip || clip.__mvRebased || clip.__mvSkipped) return false;
+      // ZONE EXCLUSION (v1.0.4, hardened v1.0.6): ZONE_* clips are ground moves — slides,
+      // rolls, vaults into/out of the ring — whose pelvis belongs near the
+      // floor. Lifting them to standing height (0.90) makes their feet
+      // unreachable (ZONE_SLIDE_IN_A feet sit ~1.3 m from the pelvis) and
+      // one-sided (both feet forward of the pelvis), so the fighter falls
+      // backward during the entrance — both fighters ragdolled at staging
+      // in every v1.0.0–v1.0.3 run. The base game's pelvis-at-floor
+      // playback is stable and roughly right for a slide/roll (body low),
+      // so ZONE clips are left unrebased. Marked __mvSkipped so the
+      // sweeper doesn't retry them every 2 s. Case-insensitive (v1.0.6):
+      // a clip is stored under both its KEY and its base name, and the
+      // base form may differ in case.
+      if (name && String(name).toUpperCase().indexOf('ZONE_') === 0){
+        if (!clip.__mvSkipped){ clip.__mvSkipped = 'zone-ground-move'; ST.skippedZone = (ST.skippedZone || 0) + 1; }
+        return false;
+      }
+      if (!isPelvisRelative(clip)) return false;
+      var rest = pelvisRest();
+      clip.__mvOrig = clip.keys;
+      var out = [];
+      for (var i = 0; i < clip.keys.length; i++){
+        var k = clip.keys[i];
+        var nk = {};
+        for (var f in k) if (f !== 'pose') nk[f] = k[f];
+        var pose = k.pose;
+        var np = null;
+        if (pose){
+          np = {};
+          for (var j in pose){
+            var v = pose[j];
+            if (!v || v.length < 3) { np[j] = v; continue; }
+            var y = v[1] + rest;
+            if (y < 0) y = 0; // nothing lives below the floor in engine frame
+            np[j] = [v[2], y, v[0]];
+          }
+        }
+        nk.pose = np;
+        out.push(nk);
+      }
+      clip.keys = out;
+      clip.__mvRebased = true;
+      ST.rebased++;
+      try{ // v1.0.7: bounded rebase-event log (which clip, when, via what)
+        ST.rebaseLog.push({t: Math.round(nowMs() - ST.installedAt), name: name, via: via || 'sweep'});
+        if (ST.rebaseLog.length > 100) ST.rebaseLog.splice(0, ST.rebaseLog.length - 100);
+      }catch(e){}
+      if (ST.rebasedNames.length < 200 && ST.rebasedNames.indexOf(name) < 0) ST.rebasedNames.push(name);
+      return true;
+    }catch(e){ warn('rebase failed for', name, e); return false; }
+  }
+  function rebaseNow(via){
+    var checked = 0, did = 0;
+    try{
+      var clips = (typeof STUDIO !== 'undefined' && STUDIO && STUDIO.clips) ? STUDIO.clips : null;
+      if (!clips) return {checked: 0, rebased: 0};
+      for (var name in clips){
+        checked++;
+        if (rebaseClip(name, clips[name], via)) did++;
+      }
+    }catch(e){ warn('rebaseNow', e); }
+    return {checked: checked, rebased: did};
+  }
+  function restoreClips(){
+    var n = 0;
+    try{
+      var clips = (typeof STUDIO !== 'undefined' && STUDIO && STUDIO.clips) ? STUDIO.clips : null;
+      if (!clips) return 0;
+      for (var name in clips){
+        var c = clips[name];
+        if (c && c.__mvRebased && c.__mvOrig){
+          c.keys = c.__mvOrig;
+          delete c.__mvRebased;
+          n++;
+        }
+      }
+    }catch(e){ warn('restoreClips', e); }
+    ST.restored += n;
+    return n;
+  }
+
+  // ============ 1b. LOAD-TIME REBASE HOOK (#7, v1.0.6) ============
+  // The 2s sweeper used to be the only rebase path. Under load it fires
+  // ~19x late, so a clip loaded mid-fight drove 2-3 frames unrebased and
+  // then jumped +0.90m mid-pose when the sweep hit it — throwing both
+  // fighters down at fight start (bisection: rebase-off stages CLEAN).
+  // The hook rebases each clip in loadClipFor's .then() — a microtask, so
+  // it runs before any frame task can sample the clip. The sweeper stays
+  // as a backstop for clips that arrive through other paths.
+  var _origLoadClipFor = null;
+  function installLoadHook(){
+    try{
+      if (typeof window.loadClipFor !== 'function') return false;
+      if (window.loadClipFor.__movement){ ST.loadHook = true; return true; }
+      var orig = window.loadClipFor;
+      _origLoadClipFor = orig;
+      var w = function(name){
+        var p = orig.apply(this, arguments);
+        // Derive the clip key exactly as loadClipFor does (the ZONE
+        // exclusion keys off it).
+        var key = '';
+        try{ key = String(name || '').replace(/\.fbx$/i, '').toUpperCase().replace(/[^A-Z0-9]/g, '_'); }catch(e){}
+        function rb(clip){ try{ if (clip) rebaseClip(key, clip, 'hook'); }catch(e){} return clip; }
+        if (p && typeof p.then === 'function') return p.then(rb);
+        return rb(p);
+      };
+      w.__movement = 1;
+      window.loadClipFor = w;
+      ST.loadHook = true;
+      return true;
+    }catch(e){ warn('installLoadHook', e); return false; }
+  }
+
+  // ============ 1c. STUDIO.clips PROXY (#7, v1.0.7) ============
+  // v1.0.6's load hook was NOT enough: the v1.0.6 verification still
+  // ragdolled P1 at staging (rag=true/false). loadClipFor is only ONE of
+  // many clip paths — bulk JSON loads (core.json, procedural_clips.json,
+  // authored_clips.json, DATA.clips), the FBX library loader, localStorage
+  // restores and clip derivations all assign directly to STUDIO.clips,
+  // bypassing the hook, and the sweeper then rebases them up to ~75 s wall
+  // late, MID-POSE. The Proxy's set trap rebases the clip BEFORE the
+  // assignment lands, so EVERY path is covered deterministically. Hook +
+  // sweeper stay as defense in depth (a stale reference to the pre-Proxy
+  // object, or a wholesale STUDIO.clips reassignment, bypasses the Proxy
+  // — the watchdog re-installs it if it is dropped).
+  var _clipsProxy = null;
+  function installClipsProxy(){
+    try{
+      if (typeof STUDIO === 'undefined' || !STUDIO || !STUDIO.clips) return false;
+      if (typeof Proxy === 'undefined') return false;
+      if (_clipsProxy && STUDIO.clips === _clipsProxy){ ST.clipsProxy = true; return true; }
+      var target = STUDIO.clips;
+      var proxy = new Proxy(target, {
+        set: function(t, k, v){
+          try{ if (v && typeof v === 'object') rebaseClip(String(k), v, 'proxy'); }catch(e){}
+          t[k] = v;
+          return true;
+        }
+      });
+      _clipsProxy = proxy;
+      STUDIO.clips = proxy;
+      ST.clipsProxy = true;
+      return true;
+    }catch(e){ warn('installClipsProxy', e); return false; }
+  }
+
+  // ============ 2. SPRING3.step REPLACEMENT (#3 + #4 target-space) ============
+  var _origStep = null;
+  function installSpringStep(){
+    try{
+      if (typeof Spring3 === 'undefined' || !Spring3.prototype || !Spring3.prototype.step) return false;
+      if (Spring3.prototype.step.__movement) return true;
+      _origStep = Spring3.prototype.step;
+      var replacement = function(dt, halfLife, owner){
+        if (ST.disabled) return _origStep.call(this, dt, halfLife, owner);
+        if (isNaN(dt) || !dt) dt = 0.016;
+        if (isNaN(halfLife) || !halfLife) halfLife = 0.07;
+        dt = Math.min(dt, 0.05); // clamp big frames so springs stay calm
+
+        var targetX = this.tgt.x;
+        var targetY = this.tgt.y;
+        var targetZ = this.tgt.z;
+
+        // --- LOCALIZED BONE COLLISION IMPULSE BUFFER (verbatim) ---
+        if (owner) {
+          if (!owner.traumaBuffer) owner.traumaBuffer = {};
+          var _tbName = this.name || 'joint';
+          if (!owner.traumaBuffer[_tbName]) {
+            owner.traumaBuffer[_tbName] = new THREE.Vector3(0, 0, 0);
+          }
+          owner.traumaBuffer[_tbName].lerp(new THREE.Vector3(0, 0, 0), dt * 8);
+          var activeTrauma = owner.traumaBuffer[_tbName];
+          targetX += activeTrauma.x;
+          targetY += activeTrauma.y;
+          targetZ += activeTrauma.z;
+        }
+
+        // --- BANNON_MOVEMENT: target-space balance (cause #4) ---
+        // The pose phase rewrites this.tgt every frame, so the target must
+        // be adjusted HERE, at the moment of use. Pelvis/chest/head only:
+        // shift the spring target toward the stance foot when the pelvis
+        // drifts past the deadzone. Plus run lean and clip-bob restore.
+        if (CFG.balance && isMatchLive() && owner && owner.J && !owner.ragdoll &&
+            (this.name === 'pelvis' || this.name === 'chest' || this.name === 'head')){
+          try{
+            var _J = owner.J;
+            if (_J.pelvis && _J.pelvis.pos && _J.ftL && _J.ftL.pos && _J.ftR && _J.ftR.pos){
+              var _pel = _J.pelvis.pos, _fL = _J.ftL.pos, _fR = _J.ftR.pos;
+              var _sx, _sz;
+              var _plL = !!owner._plL, _plR = !!owner._plR;
+              if (_plL && !_plR){ _sx = _fL.x; _sz = _fL.z; }
+              else if (_plR && !_plL){ _sx = _fR.x; _sz = _fR.z; }
+              else { _sx = (_fL.x + _fR.x) / 2; _sz = (_fL.z + _fR.z) / 2; }
+              var _ex = _sx - _pel.x, _ez = _sz - _pel.z;
+              var _em = Math.sqrt(_ex * _ex + _ez * _ez);
+              var _dz = CFG.balanceDeadzone;
+              if (_em > _dz){
+                var _pull = Math.min((_em - _dz) * CFG.balanceGain, CFG.balanceMax);
+                var _k = _pull / _em;
+                var _af = (typeof owner._mvAF === 'number') ? owner._mvAF : 1;
+                var _w = this.name === 'pelvis' ? 1 : (this.name === 'chest' ? 0.7 : 0.5);
+                targetX += _ex * _k * _af * _w;
+                targetZ += _ez * _k * _af * _w;
+              }
+              if (this.name === 'chest' && owner._mvRunF > 0.05){
+                targetX += CFG.runLean * owner._mvRunF; // local +X = forward
+              }
+              if (this.name === 'pelvis' && owner._clipDriveAt &&
+                  (nowMs() - owner._clipDriveAt) < 120 &&
+                  (owner.state === 'walk' || owner.state === 'run')){
+                var _dip = (window.LOCO && window.LOCO.stepOsc && window.LOCO.stepOsc.dip) || 0.085;
+                targetY -= Math.abs(Math.cos(owner.walkPhase || 0)) * _dip;
+              }
+            }
+          }catch(_e){ /* balance is assist-only; never break the spring */ }
+        }
+
+        // --- PROPORTIONAL DERIVATIVE MUSCLE TORQUE (verbatim except hl) ---
+        // BANNON_MOVEMENT (cause #3): the old _HL_MAP hard-coded every
+        // joint's half-life and killed the state half-lives, the _JHL
+        // gradient and CLIP_HL_MUL. The passed halfLife is live now.
+        var hl = Math.max(halfLife || 0.07, CFG.hlFloor);
+        var freq = 1.0 / Math.max(hl, 0.001);
+        // Apply fatigue natively
+        var staminaMult = (owner && owner.stamina !== undefined) ? Math.max(0.2, Math.min(1.0, owner.stamina / (owner.maxStamina || 100))) : 1.0;
+        var muscleFreq = freq * Math.sqrt(staminaMult);
+        var safeDt = Math.min(dt, 0.033);
+
+        // Exact analytical critically damped integration (unconditionally stable, 0 jitter)
+        var omega = 2.0 * Math.PI * muscleFreq;
+        var expTerm = Math.exp(-omega * safeDt);
+
+        var diffX = targetX - this.pos.x;
+        var diffY = targetY - this.pos.y;
+        var diffZ = targetZ - this.pos.z;
+
+        var cX = diffX + this.vel.x * safeDt;
+        var cY = diffY + this.vel.y * safeDt;
+        var cZ = diffZ + this.vel.z * safeDt;
+
+        this.pos.x = targetX - (diffX + omega * cX * safeDt) * expTerm;
+        this.pos.y = targetY - (diffY + omega * cY * safeDt) * expTerm;
+        this.pos.z = targetZ - (diffZ + omega * cZ * safeDt) * expTerm;
+
+        this.vel.x = (this.vel.x - omega * omega * cX * safeDt) * expTerm;
+        this.vel.y = (this.vel.y - omega * omega * cY * safeDt) * expTerm;
+        this.vel.z = (this.vel.z - omega * omega * cZ * safeDt) * expTerm;
+
+        // velocity cap — prevents single-frame lunges on state transitions
+        var _MV = 7.0; if(this.vel.x>_MV)this.vel.x=_MV;else if(this.vel.x<-_MV)this.vel.x=-_MV; if(this.vel.y>_MV)this.vel.y=_MV;else if(this.vel.y<-_MV)this.vel.y=-_MV; if(this.vel.z>_MV)this.vel.z=_MV;else if(this.vel.z<-_MV)this.vel.z=-_MV;
+        // FIX: safety net — if any prior frame's bad state already produced a NaN/Infinity position
+        // (from this or any other code path), snap back to the target instead of permanently propagating
+        // a broken joint forever. Cheap, only triggers in the already-broken case.
+        if (!isFinite(this.pos.x) || !isFinite(this.pos.y) || !isFinite(this.pos.z)){
+          this.pos.x = targetX; this.pos.y = targetY; this.pos.z = targetZ;
+          this.vel.x = 0; this.vel.y = 0; this.vel.z = 0;
+        }
+
+        // BIOMECHANICAL CLAMP: after integration, keep hinge joints within anatomical range.
+        if(this.name){
+          var L = JOINT_LIMITS[this.name];
+          if(L){ var dy = this.pos.y - this.tgt.y; var cdy = clampJointBend(this.name, dy); if(cdy !== dy){ this.pos.y = this.tgt.y + cdy; this.vel.y *= 0; } }
+        }
+      };
+      replacement.__movement = 1;
+      Spring3.prototype.step = replacement;
+      return true;
+    }catch(e){ warn('installSpringStep', e); return false; }
+  }
+
+  // ============ 3. GAIN SCHEDULE — GB applyedForce (#5b) ============
+  var AIR_STATES = {dive: 1, vault: 1, climb: 1, midrope: 1, perch: 1, falling: 1, apron: 1, ropeexit: 1};
+  var ROCKED_STATES = {hurt: 1, stun: 1, stumble: 1, flinch: 1, stagger: 1};
+  function afTarget(f, state){
+    if (f.ragdoll || state === 'down' || state === 'pinnedDown' || (f.hp !== undefined && f.hp <= 0)) return 0.1;
+    if (AIR_STATES[state] || (f.airLift || 0) > 0.05) return 0.5;
+    if (ROCKED_STATES[state] || (f._staggerT || 0) > 0) return 0.5;
+    return 1.0;
+  }
+  function afUpdate(f, dt){
+    var cur = (typeof f._mvAF === 'number') ? f._mvAF : 1;
+    var tgt = afTarget(f, f.state || 'idle');
+    var next = (tgt < cur) ? tgt : Math.min(1, cur + 0.5 * dt); // drop instantly, recover +0.5/s
+    f._mvAF = next;
+    return next;
+  }
+
   // Gate-transition reset (v1.0.9, kept in v1.2.0 minus the settle window):
   // discard stale per-fighter state on the false->true combat-gate edge.
   // _mvRootV tracked the entrance slide all through the gate-closed window
@@ -379,6 +766,70 @@
       }
     }catch(e){ /* guard-only */ }
   }
+
+  function ragdollClamp(f){
+    // #13: clamp the ragdoll root AND every V joint to the arena box.
+    // This is the fix for the z-axis clamp bug at updateRagdoll's tail:
+    // f.z was assigned after _zoneClamp(), so Z was never clamped.
+    // ZONE-CONTACT FIX: the Y floor was a hardcoded -0.5 — a mat-era
+    // constant that predates the measured ringside floor (-1.0668). It ran
+    // in postUpdate AFTER updateRagdoll, so it lifted every ring-out body
+    // back up to exactly -0.5 no matter what the settle/pin did (the
+    // pelvis sat at -0.5 in every baseline run, and the pin's -0.847 was
+    // undone by this clamp every frame — J kept -0.847, V read -0.5).
+    // The floor is now the rest surface under each joint (position truth:
+    // table/steps tops included), minus 0.02 so impact compression is not
+    // teleported and the P2 clamp keeps doing the exact placement.
+    try{
+      if (!CFG.launchGuards || !f.V) return;
+      // ZONE-CONTACT FIX: the arena box was arenaHalf()+1.5 (~4.48) — but
+      // the ringside zones extend past it (barricade face 6.03, announce
+      // table far edge 7.199), so ring-out bodies were clamped at z/x
+      // ~4.44 and never reached the barricade (5.55) or the table
+      // (6.525). The box now covers the measured staging extents + margin.
+      var bx = 6.6, bz = 7.7;
+      var clamped = false;
+      for (var n in f.V){
+        var p = f.V[n];
+        if (!p || !p.pos) continue;
+        var c = false;
+        if (p.pos.x > bx){ p.pos.x = bx; c = true; } else if (p.pos.x < -bx){ p.pos.x = -bx; c = true; }
+        if (p.pos.z > bz){ p.pos.z = bz; c = true; } else if (p.pos.z < -bz){ p.pos.z = -bz; c = true; }
+        var _yFloor = (typeof window.bannonRestYAt === 'function') ? window.bannonRestYAt(p.pos.x, p.pos.z) - 0.02 : -1.09;
+        if (p.pos.y > 3.5){ p.pos.y = 3.5; c = true; } else if (p.pos.y < _yFloor){ p.pos.y = _yFloor; c = true; }
+        if (c){ if (p.old){ p.old.x = p.pos.x; p.old.y = p.pos.y; p.old.z = p.pos.z; } clamped = true; }
+      }
+      if (f._zoneClamp) f._zoneClamp();
+      else { f.x = clamp(f.x, -arenaHalf(), arenaHalf()); f.z = clamp(f.z, -arenaHalfZ(), arenaHalfZ()); }
+      if (clamped) ST.launchClamps++;
+    }catch(e){ /* guard-only */ }
+  }
+
+  function strikeRecoil(f, dt, af){
+    // GB-style: once per attack as the phase crosses 0.35, the chest takes
+    // a small impulse opposite facing. Sells the hit; the servo settles it.
+    try{
+      if (CFG.recoil <= 0) return;
+      var ap = f.attackPhase || 0;
+      var prev = f._mvLastAP || 0;
+      f._mvLastAP = ap;
+      if ((f.state || 'idle') !== 'attack') return;
+      if (prev < 0.35 && ap >= 0.35){
+        var B = f._ar && f._ar.byName;
+        var torB = B && B.torso;
+        if (!torB) return;
+        var fw = {x: Math.cos(f.facing || 0), z: -Math.sin(f.facing || 0)};
+        try{ if (typeof f.forward === 'function') fw = f.forward(); }catch(e){}
+        var m = torB.mass() || 1;
+        if (!isFinite(m) || m <= 0) m = 1;
+        var rx = -fw.x * CFG.recoil * m * af, rz = -fw.z * CFG.recoil * m * af;
+        if (!isFinite(rx) || !isFinite(rz)){ badVal('recoil', f, {rx: rx, rz: rz, fw: fw, m: m, af: af}); return; }
+        torB.applyImpulse({x: rx, y: 0, z: rz}, true);
+        ST.recoils++;
+      }
+    }catch(e){ /* assist-only */ }
+  }
+
   function postUpdate(f, dt, pre){
     ST.lastPost = nowMs();
     // Idempotency: if a second copy of this wrapper is in the chain (a
@@ -458,8 +909,98 @@
         governor(f);
         if (f.ragdoll) ragdollClamp(f);
       }
-    }catch(e){}
+      strikeRecoil(f, dt, af);
+    }catch(e){
+      ST.errs++;
+      ST.lastErr = String(e && e.message || e);
+      if (ST.errs <= 3) warn('postUpdate', e);
+    }
   }
+
+  // ============ 5. WRAPS ============
+  var _origUpdate = null;
+  function installUpdateWrap(){
+    try{
+      if (typeof Fighter === 'undefined' || !Fighter.prototype || !Fighter.prototype.update) return false;
+      var FP = Fighter.prototype;
+      if (FP.update.__movement) { ST.updateWrapInstalled = true; return true; }
+      var orig = FP.update;
+      _origUpdate = orig;
+      var w = function(dt){
+        if (ST.disabled || ST.errs > 20) return orig.apply(this, arguments);
+        var f = this;
+        var sdt = (typeof dt === 'number' && isFinite(dt) && dt > 0) ? dt : 0.016;
+        sdt = Math.max(0.001, Math.min(sdt, 0.1)); // floor: a near-zero dt would blow up the impulse math (mass/dt)
+        var pre = {x: f.x || 0, z: f.z || 0, wp: f.walkPhase || 0, state: f.state || 'idle'};
+        var r = orig.apply(this, arguments);
+        postUpdate(f, sdt, pre);
+        return r;
+      };
+      w.__movement = 1;
+      FP.update = w;
+      ST.updateWrapInstalled = true;
+      return true;
+    }catch(e){ warn('installUpdateWrap', e); return false; }
+  }
+
+  var _origRagdoll = null;
+  function installRagdollWrap(){
+    try{
+      if (typeof Fighter === 'undefined' || !Fighter.prototype || !Fighter.prototype.updateRagdoll) return false;
+      var FP = Fighter.prototype;
+      if (FP.updateRagdoll.__movement) return true;
+      var orig = FP.updateRagdoll;
+      _origRagdoll = orig;
+      var w = function(dt){
+        var r = orig.apply(this, arguments);
+        if (!ST.disabled) ragdollClamp(this);
+        return r;
+      };
+      w.__movement = 1;
+      FP.updateRagdoll = w;
+      return true;
+    }catch(e){ warn('installRagdollWrap', e); return false; }
+  }
+
+  var _origFootIK = null;
+  function installFootIKWrap(){
+    try{
+      if (typeof Fighter === 'undefined' || !Fighter.prototype || !Fighter.prototype.solveFootIK) return false;
+      var FP = Fighter.prototype;
+      if (FP.solveFootIK.__movement) return true;
+      var orig = FP.solveFootIK;
+      _origFootIK = orig;
+      var w = function(dt, walking){
+        if (ST.disabled || !CFG.strideFix || !walking ||
+            !window.LOCO || !window.LOCO.footPlant || !window.LOCO.stepOsc){
+          return orig.apply(this, arguments);
+        }
+        var f = this;
+        var rv = f._mvRootV;
+        var speed = rv ? Math.sqrt(rv.x * rv.x + rv.z * rv.z) : 0;
+        var so = window.LOCO.stepOsc;
+        var wm = (typeof f.wantMove === 'number') ? Math.abs(f.wantMove) : 1;
+        var runMul = (f.state === 'run') ? 1.35 : 1.0;
+        var gait = f._gaitCadence || 1;
+        var phaseRate = (so.rate || 6.2) * (1 + wm * (so.speedScale || 0.5)) * runMul * gait;
+        var stanceFrac = window.LOCO.footPlant.stanceFrac || 0.62;
+        var stanceTime = stanceFrac * 2 * Math.PI / Math.max(phaseRate, 0.5);
+        var stride = speed * stanceTime;
+        stride = stride / clamp(gait, 0.5, 1.5); // heavy gaits keep longer steps
+        stride = clamp(stride, CFG.strideMin, CFG.strideMax);
+        f._mvStride = stride;
+        var fp = window.LOCO.footPlant;
+        var saved = fp.stride;
+        fp.stride = stride;
+        try { return orig.apply(this, arguments); }
+        finally { fp.stride = saved; }
+      };
+      w.__movement = 1;
+      FP.solveFootIK = w;
+      return true;
+    }catch(e){ warn('installFootIKWrap', e); return false; }
+  }
+
   // v1.2.0: installStepARWrap REMOVED — RK_STAND servo-authority scaling is
   // obsolete now that BANNON_ACTIVERAGDOLL replaces the servo with PD motors
   // (the strength dial supersedes it). The non-live entrance path runs the
@@ -492,6 +1033,84 @@
       return true;
     }catch(e){ warn('installRopesWrap', e); return false; }
   }
+
+  // ============ 6. SOLVER ITERATIONS ============
+  var _solverTimer = null, _solverTries = 0;
+  function solverTick(){
+    if (CFG.solverIters <= 0){ if (_solverTimer) clearInterval(_solverTimer); return; }
+    try{
+      var w = window.__bpw;
+      if (w && w.integrationParameters){
+        if (w.integrationParameters.numSolverIterations !== CFG.solverIters){
+          w.integrationParameters.numSolverIterations = CFG.solverIters;
+          ST.solverSet = CFG.solverIters;
+        }
+        if (_solverTimer) clearInterval(_solverTimer);
+        return;
+      }
+    }catch(e){ ST.solverErr = String(e); if (_solverTimer) clearInterval(_solverTimer); return; }
+    if (++_solverTries > 120 && _solverTimer) clearInterval(_solverTimer); // 2 min, then stop
+  }
+
+  // ============ 7. INSTALL ORCHESTRATION ============
+  var _sweepTimer = null, _watchTimer = null;
+  function watchdogTick(){
+    if (ST.disabled) return;
+    // Re-wrap loadClipFor if another brick replaced it wholesale (v1.0.6:
+    // the load-time rebase hook must survive).
+    if (CFG.rebase && typeof window.loadClipFor === 'function' && !window.loadClipFor.__movement) installLoadHook();
+    // Re-install the STUDIO.clips Proxy if it was dropped wholesale (v1.0.7).
+    if (CFG.rebase && typeof STUDIO !== 'undefined' && STUDIO && STUDIO.clips && STUDIO.clips !== _clipsProxy) installClipsProxy();
+    if (!ST.updateWrapInstalled){ installUpdateWrap(); return; }
+    // Heartbeat: postUpdate stamps ST.lastPost every frame while a fight
+    // runs. If it goes stale for 10s, my wrapper fell out of the chain
+    // (someone reassigned update wholesale) — re-wrap once (capped at 3).
+    // The harness re-arm keeps my wrapper INSIDE the chain, so a fresh
+    // heartbeat means "do nothing" even though I'm not outermost.
+    var inFight = false;
+    try{ inFight = (window.gameState === 'fight') || (window.fighters && window.fighters.length > 0); }catch(e){}
+    if (inFight && ST.lastPost && (nowMs() - ST.lastPost > 10000) && ST.rewraps < 3){
+      ST.rewraps++;
+      ST.updateWrapInstalled = false;
+      installUpdateWrap();
+    }
+  }
+  function installAll(){
+    var res = {};
+    res.spring = CFG.stiffness ? installSpringStep() : 'skipped';
+    res.stepAR = 'delegated to BANNON_ACTIVERAGDOLL';
+    res.ragdoll = installRagdollWrap();
+    res.footIK = installFootIKWrap();
+    res.ropes = installRopesWrap();
+    if (CFG.rebase){
+      res.clipsProxy = installClipsProxy();
+      res.loadHook = installLoadHook();
+      var r0 = rebaseNow('install');
+      res.rebase0 = r0;
+      // core.json bulk load (boot): rebase the moment it lands, not on
+      // the next sweep — it arrives through direct assignment, not
+      // loadClipFor, so the hook never sees it.
+      try{
+        if (window.__coreClipsReady && typeof window.__coreClipsReady.then === 'function'){
+          window.__coreClipsReady.then(function(){ if (!ST.disabled && CFG.rebase) rebaseNow(); });
+        }
+      }catch(e){}
+      if (!_sweepTimer) _sweepTimer = setInterval(function(){
+        if (ST.disabled) return;
+        ST.sweeps++;
+        rebaseNow();
+      }, CFG.sweepMs);
+    }
+    if (!_solverTimer) _solverTimer = setInterval(solverTick, 1000);
+    if (!_watchTimer) _watchTimer = setInterval(watchdogTick, 5000);
+    // The update wrap installs LATE (2.5s): the STATE_CLIP / BANNON_BASES /
+    // studio-bridge bricks arm via polling (250-900ms) and wrap update too.
+    // Installing after them puts this brick OUTSIDE their wraps, so the
+    // pre-state snapshot sees the whole chain's input.
+    setTimeout(function(){ if (!ST.disabled) installUpdateWrap(); }, 2500);
+    return res;
+  }
+
   function selfTest(){
     var checks = [];
     function chk(name, ok, detail){ checks.push({name: name, ok: !!ok, detail: detail || ''}); }
@@ -564,6 +1183,7 @@
     for (var i = 0; i < checks.length; i++) if (!checks[i].ok) ok = false;
     return {ok: ok, checks: checks};
   }
+
   window.BANNON_MOVEMENT = {
     __installed: true,
     version: '1.2.0',
@@ -577,8 +1197,36 @@
           afs.push({name: f.name || ('P' + (i + 1)), af: f._mvAF, state: f.state, stride: f._mvStride});
         }
       }catch(e){}
-    }
+      var gate = null;
+      try{ gate = { combatLive: (typeof window !== 'undefined') ? window.__combatLive : undefined,
+                    matchLive: (typeof window !== 'undefined') ? window.__matchLive : undefined,
+                    gate: isMatchLive() }; }catch(e){}
+      return {
+        disabled: ST.disabled, rebased: ST.rebased, rebasedNames: ST.rebasedNames.slice(),
+        restored: ST.restored, sweeps: ST.sweeps, gate: gate,
+        govClamps: ST.govClamps, launchClamps: ST.launchClamps, ropeClamps: ST.ropeClamps,
+        teleports: ST.teleports || 0, skippedZone: ST.skippedZone || 0,
+        gateResets: ST.gateResets || 0,
+        recoils: ST.recoils, errs: ST.errs, lastErr: ST.lastErr,
+        badVals: ST.badVals, lastBad: ST.lastBad,
+        updateWrapInstalled: ST.updateWrapInstalled, rewraps: ST.rewraps,
+        solverSet: ST.solverSet, solverErr: ST.solverErr, loadHook: ST.loadHook,
+        clipsProxy: ST.clipsProxy, rebaseLogLen: ST.rebaseLog.length,
+        lastRebase: ST.rebaseLog.slice(-5), fighters: afs
+      };
+    },
+    rebaseNow: rebaseNow,
+    restoreClips: restoreClips,
+    disable: function(){ ST.disabled = true; restoreClips(); log('disabled'); },
+    enable: function(){
+      ST.disabled = false;
+      installAll();
+      rebaseNow();
+      log('enabled');
+    },
+    selfTest: selfTest
   };
+
   if (!OFF_AT_LOAD){
     var _res = installAll();
     log('installed v1.2.0', JSON.stringify(_res));
