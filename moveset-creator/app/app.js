@@ -2095,6 +2095,20 @@ function slotForMove(moveId) {
   }
   return null;
 }
+/* The preview bodies are fitObject-scaled (the Bannon GLB is fitted to
+   a 2.3 m box, scale ~1.23x) while the ring is real 2K26 scale (metres).
+   A pair file's receiver offset is in move-space metres (2K26 rig
+   scale), so the offset must be scaled by the body scale to place the
+   receiver's (scaled) armature at the right world spot — the v14 rule
+   (PREVIEW_CLIPS.md: "offset scaled by the body's fitObject scale").
+   The ring/surface origins themselves are ring metres and stay
+   unscaled; only the receiver offset scales. Without this the receiver
+   sits ~22% too close (0.41 m on the Snap German's -1.82 m offset) and
+   the pair plays off-contact. */
+function previewBodyScale() {
+  if (typeof bannonModel !== "undefined" && bannonModel && bannonModel.scale && bannonModel.scale.x) return bannonModel.scale.x;
+  return 1;
+}
 function resolvePreviewStaging(moveId, clip) {
   var st = clip && clip._staging;
   var surf = stagingSurfaceForSlot(slotForMove(moveId));
@@ -2109,6 +2123,8 @@ function resolvePreviewStaging(moveId, clip) {
     if (o.length >= 4) { gy = o[1]; yaw = o[3]; }
     var rp = (st.receiver && st.receiver.position) || [-1, 0, -2];
     var rr = rot2D(rp[0], rp[2], yaw);
+    var _bs = previewBodyScale();
+    rr = [rr[0] * _bs, rr[1] * _bs];
     return { ax: o[0], az: o[2], rx: o[0] + rr[0], rz: o[2] + rr[1],
       groundY: gy, yawDeg: yaw, surface: st.ring.zone || "pair", source: "pair" };
   }
@@ -2125,6 +2141,8 @@ function resolvePreviewStaging(moveId, clip) {
        him — the pair file's offset is the measured half of the pair. */
     var rp2 = st.receiver.position, yaw2 = st.receiver.yaw_deg || 0;
     var rr2 = rot2D(rp2[0], rp2[2], yaw2);
+    var _bs2 = previewBodyScale();
+    rr2 = [rr2[0] * _bs2, rr2[1] * _bs2];
     var ax2 = org[0] + STAGING_FALLBACK.ax, az2 = org[2] + STAGING_FALLBACK.az;
     return { ax: ax2, az: az2, rx: ax2 + rr2[0], rz: az2 + rr2[1],
       groundY: sgy, yawDeg: yaw2, surface: sid, source: "pair-receiver" };
@@ -3061,6 +3079,15 @@ function sigMoveId(wid, idx) {
   return pname ? (NAME_TO_MOVE[pname.toLowerCase()] || null) : null;
 }
 var _pendingChipTimer = null;
+/* Yaw (about Y) of a model node, as cos/sin — captured once at play
+   time so the Hips-p world offset can be rotated into the node's local
+   frame (see samplePreview). The node is yaw-only (lookAt + rotateY),
+   so the YXZ yaw is the whole rotation. */
+function nodeYawCS(model) {
+  if (!model || !model.quaternion) return { c: 1, s: 0 };
+  var e = new THREE.Euler().setFromQuaternion(model.quaternion, "YXZ");
+  return { c: Math.cos(e.y), s: Math.sin(e.y) };
+}
 function startPreview(moveId, opts) {
   opts = opts || {};
   if (!moveId) return;
@@ -3095,13 +3122,28 @@ function startPreview(moveId, opts) {
        its clip once, so the clip is cloned with loop:false here and
        the cached clip keeps its own loop flag. */
     if (opts.once) clip = Object.assign({}, clip, { loop: false });
+    /* W5 Fix C: normalise the root track onto each performer — `_root`
+       on newer clips, `J_anim_origin` on the older pairs — so c3HipsQ
+       can sample Q_root(t). The shipped code read perf._root but never
+       set it, so the root term was identity on every clip. The root
+       track is also sampled as a "bone" by samplePreview and skipped
+       there (no such bone), so this costs nothing. */
+    (clip.performers || []).forEach(function (perf) {
+      if (!perf._root && perf.tracks) perf._root = perf.tracks["_root"] || perf.tracks["J_anim_origin"] || null;
+    });
     var staging = resolvePreviewStaging(moveId, clip);
     previewStaging = staging;
     var bones = { attacker: previewBonesFor(bannonModel) };
     var base = { attacker: storeBase(bones.attacker) };
     var needsReceiver = clip.performers && clip.performers.some(function (p) { return p.role === "receiver"; });
     function begin() {
-      preview = { moveId: moveId, clip: clip, start: performance.now(), bones: bones, base: base, hipsConvert: hipsConvertFor(clip), root0Q: root0QsFor(clip), onEnd: opts.onEnd || null };
+      /* W5: capture each body's node yaw (cos/sin) now — the receiver is
+         faceTarget-yawed to face the attacker, and the Hips-p world
+         offset must be rotated by -yaw into the node's local frame at
+         sample time (see samplePreview). Captured after seating/facing,
+         before the clip samples. */
+      preview = { moveId: moveId, clip: clip, start: performance.now(), bones: bones, base: base, hipsConvert: hipsConvertFor(clip), onEnd: opts.onEnd || null,
+        hipsYaw: { attacker: nodeYawCS(bannonModel), receiver: (typeof oppModel !== "undefined" && oppModel) ? nodeYawCS(oppModel) : { c: 1, s: 0 } } };
       previewChip("PREVIEWING: " + name.toUpperCase(), true);
       /* Stage 3: seat the attacker on the resolved staging (position +
          ground height) before the clip samples — the clip's own tracks
@@ -3197,10 +3239,21 @@ function playComboNext() {
    loop every frame. Quaternions are RELATIVE to bind pose (base * clip);
    positions are RELATIVE to bind position (base + clip) — see
    PREVIEW_CLIPS.md. */
-/* C3 variant conversion (creator-player fix): the universal rest frame's
-   Hips rotation is RotZ 90 deg; the universal J_Root rest is RotX 180 deg.
-   Constants as quats (x, y, z, w). */
-var _C3_RU = null, _C3_RROOT = null;      // built lazily (THREE may not be loaded yet)
+/* W5 Fix C — Hips q is the ABSOLUTE root orientation times the clip q.
+   The clip's Hips q is root-relative in the universal rig's frame, so the
+   Mixamo Hips local q is Q_root(t) @ q_u(t), with Q_root(t) sampled from
+   the clip's root track at the same t. The root track is named `_root` on
+   newer clips and `J_anim_origin` on the older pairs; normalised onto
+   perf._root in play() below (the shipped code read perf._root but never
+   set it, so qrel was identity on every clip and the C3 sandwich
+   RotX180 @ RotZ90 @ q_u @ RotZ90 rolled the pelvis ~180 deg about the
+   spine axis — the receiver read upside-down mid-move and the flip
+   count followed. The universal Hips bind is ~identity (7 deg, measured
+   on the universal rig GLB), so no extra frame rotation is needed; the
+   other joints keep base.q @ q_u — their universal binds match the
+   Mixamo binds to within a few degrees (thigh 171 vs 169 deg), and the
+   source data itself puts feet under the floor on these clips, so no
+   per-joint rework is warranted. */
 var _pq3 = null, _pq4 = null, _pq5 = null;
 /* Does this clip need its Hips q converted from the universal rest frame to
    the Mixamo frame? Declared variant only — the shipped set declares it
@@ -3217,25 +3270,14 @@ function hipsConvertFor(clip) {
     || rt.quat_bind === "universal 175-joint rig bind pose";
   return isUniversal && !isMixamo;
 }
-/* First _root key q per performer role, cached at play time (q_root(0) for
-   the relative-root C3 term). Missing _root = identity root-rel (the
-   retargeter's own fallback). */
-function root0QsFor(clip) {
-  var out = {};
-  (clip.performers || []).forEach(function (perf) {
-    var rk = perf._root;
-    if (rk && rk.length && rk[0].q) out[perf.role] = { x: rk[0].q[0], y: rk[0].q[1], z: rk[0].q[2], w: rk[0].q[3] };
-  });
-  return out;
-}
 /* Convert one sampled universal Hips q to the Mixamo frame at clip time t.
    q_u is the sampled clip q (a THREE.Quaternion, not modified). Returns a
    shared temp quaternion — copy it before the next call. */
 function c3HipsQ(perf, t, q_u) {
-  if (!_C3_RU) { _C3_RU = new THREE.Quaternion(0, 0, 0.7071067811865476, 0.7071067811865476); _C3_RROOT = new THREE.Quaternion(1, 0, 0, 0); }
   if (!_pq3) { _pq3 = new THREE.Quaternion(); _pq4 = new THREE.Quaternion(); _pq5 = new THREE.Quaternion(); }
-  /* q_root_rel = q_root(0)^-1 @ q_root(t); _root sampled at the same t. */
-  var rk = perf._root, qrel;
+  /* q_mixamo = Q_root(t) @ q_u; _root sampled at the same t. No root track
+     (a clip with no root motion) = the clip q unchanged. */
+  var rk = perf._root;
   if (rk && rk.length) {
     var i = 0;
     while (i < rk.length - 1 && rk[i + 1].t <= t) i++;
@@ -3245,16 +3287,10 @@ function c3HipsQ(perf, t, q_u) {
     _pq3.set(r0.q[0], r0.q[1], r0.q[2], r0.q[3]);
     _pq4.set(r1.q[0], r1.q[1], r1.q[2], r1.q[3]);
     _pq3.slerp(_pq4, f);
-    var q0 = preview.root0Q && preview.root0Q[perf.role];
-    if (q0) _pq4.set(q0.x, q0.y, q0.z, q0.w).invert().multiply(_pq3);
-    else _pq4.identity();
-    qrel = _pq4;
-  } else {
-    _pq4.identity();
-    qrel = _pq4;
+    _pq5.copy(_pq3).multiply(q_u);
+    return _pq5;
   }
-  /* q_mixamo = R_root_rest @ q_root_rel @ R_u @ q_u @ R_u */
-  _pq5.copy(_C3_RROOT).multiply(qrel).multiply(_C3_RU).multiply(q_u).multiply(_C3_RU);
+  _pq5.copy(q_u);
   return _pq5;
 }
 var _pq1 = null, _pq2 = null;  // allocated lazily (THREE may not be loaded yet)
@@ -3297,23 +3333,43 @@ function samplePreview() {
         _pq1.set(k0.q[0], k0.q[1], k0.q[2], k0.q[3]);
         _pq2.set(k1.q[0], k1.q[1], k1.q[2], k1.q[3]);
         _pq1.slerp(_pq2, f);
-        /* C3 variant: universal-variant clips (the 890 pair files) carry the
-           Hips q in the universal rest frame (RotZ 90 deg); the creator body
-           is Mixamo-rigged (Hips rest identity). Playing the universal q
-           verbatim rolls the pelvis ~180 deg about the spine axis. Convert
-           the Hips q to the Mixamo frame per frame — exact, root sampled at
-           the same t (retarget_animit.py mixamo branch). Only when the clip
-           declares universal (preview.hipsConvert); mixamo clips (the 136
-           solos) already carry the correct q and pass through untouched.
-           Hips p is already world-frame and unchanged. */
+        /* W5 Fix C: universal-variant clips (the 890 pair files) carry the
+           Hips q root-relative in the universal frame; the creator body
+           is Mixamo-rigged (Hips rest ~identity). The Mixamo Hips q is
+           Q_root(t) @ q_u — the root track sampled at the same t (see
+           c3HipsQ). The shipped C3 sandwich (RotX180 @ RotZ90 @ q_u @
+           RotZ90, root ignored) rolled the pelvis ~180 deg about the
+           spine axis. Only when the clip declares universal
+           (preview.hipsConvert); mixamo clips (the 136 solos) already
+           carry the correct q and pass through untouched. */
         if (preview.hipsConvert && bname === "mixamorigHips") _pq1.copy(c3HipsQ(perf, t, _pq1));
         bone.quaternion.copy(base[bname].q).multiply(_pq1);
       }
       if (k0.p && k1.p) {
+        var _px = k0.p[0] + (k1.p[0] - k0.p[0]) * f;
+        var _py = k0.p[1] + (k1.p[1] - k0.p[1]) * f;
+        var _pz = k0.p[2] + (k1.p[2] - k0.p[2]) * f;
+        /* W5: Hips p is a WORLD offset (move space), but it is added to
+           the bone's LOCAL position — correct only while the model's
+           node yaw is 0. The receiver's node is faceTarget-yawed to
+           face the attacker (~-90 deg), so its Hips offset must be
+           rotated by -yaw into the local frame, or the receiver
+           travels the wrong way in world space (PREVIEW_CLIPS.md
+           follow-up: "needs its Hips-p rotated by -yaw"). Only the
+           Hips track carries a world offset; other bones' p (if any)
+           are already local. The yaw was captured per role at begin(). */
+        if (bname === "mixamorigHips") {
+          var _yw = preview.hipsYaw && preview.hipsYaw[perf.role];
+          if (_yw && (_yw.s !== 0 || _yw.c !== 1)) {
+            var _lx = _px * _yw.c - _pz * _yw.s;
+            var _lz = _px * _yw.s + _pz * _yw.c;
+            _px = _lx; _pz = _lz;
+          }
+        }
         bone.position.set(
-          base[bname].p.x + k0.p[0] + (k1.p[0] - k0.p[0]) * f,
-          base[bname].p.y + k0.p[1] + (k1.p[1] - k0.p[1]) * f,
-          base[bname].p.z + k0.p[2] + (k1.p[2] - k0.p[2]) * f);
+          base[bname].p.x + _px,
+          base[bname].p.y + _py,
+          base[bname].p.z + _pz);
       }
     });
   });
