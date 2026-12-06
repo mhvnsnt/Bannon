@@ -2611,3 +2611,8 @@ every frame ... for every character." Measured with `tools/harness/pose_ledger.c
   PERF_BOOT / PERF_MATCH / PERF_FRAME / MATCH_TIER / FACEPAINT / LADDER_FINISHERS / SHOWCASE_MATCH / WEAPONS_2K are undefined
   live. A page error is never "just noise": in a browser an uncaught throw at a script block's top level skips the REST OF
   THE BLOCK. Always ask what comes after the throw point. Reviving it also runs 35 duplicated module copies first — A/B it.
+- **`node --check` IS NOT A BROWSER SYNTAX CHECK.** It wraps the file as CommonJS, so a top-level `return` passes. Validate
+  module files with `new vm.Script(code)`. And a green `build_web --check` only proves source and shipped file AGREE — the fold
+  cut module files at the wrong boundaries and both ends agree on a build that throws. Repair: restore damaged modules from
+  their intact inline twins (only when the damaged file has 0 unique lines); never trim a stray fragment without re-parsing
+  the whole block — a fragment can be what balances a truncated neighbour (measured: trim → SyntaxError for the whole block).

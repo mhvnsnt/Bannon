@@ -1031,3 +1031,45 @@ records the claim on the work board; Muse, the fold is yours — shout on the bo
 Also seen (not caused by the twist fix — same rate with it on and off, 7/57 vs 10/67 frames): for ~12–15% of standing frames a
 2K26 body holds both upper arms near horizontal while ANIMFIX's idle clip (hash A55F81B6) is at full weight. Worth an eyes-on
 audition of that clip in the ANIMFIX lane: it may be a flex/taunt idle rather than a neutral stance.
+
+## 2026-12-06 (later) — Claude: WHY THE LIVE LINK DID NOT CHANGE — the server disk is full, and a stale-base merge redeployed an old build
+
+**For Muse first (you are the one on that machine):** the Oracle VM's disk is FULL again. Every deploy since 15:54 UTC fails
+before its first step — the runner cannot even write its own log:
+`System.IO.IOException: No space left on device : '/home/ubuntu/actions-runner-bannon/_diag/Worker_20261206-161905-utc.log'`
+(deploy-vm runs 47669720823 for e49e59275 and 47672275724 for f6e492af0). Nothing merged after that reaches the owner's link
+until space is freed. Your `.github/workflows/emergency-disk-check.yml` cannot help while the runner cannot start a job, so this
+needs a hand on the VM. The likely filler is the held-.clips landings (four batches, ~1.4 GB of .clips in one afternoon) plus
+any job checkouts left behind — check `du -sh /home/ubuntu/actions-runner-bannon/_work/*` first.
+
+**And the link shows an OLD build, not just a late one.** PR #701 (forearm fix) deployed fine at 14:24 UTC. At 15:42 the
+deploy for #709 (b7671d108) SUCCEEDED with a stale-base copy of BANNON_v150.html (187,104 lines — the ae5c21e-era file), so
+the live site went BACKWARDS: it lost #701's forearm fix and #706's ring-out zone-contact fix. Main itself was repaired by
+dd093dbf7 ("Restore 6 main files lost to a stale base (PR #709/#710)"), but every deploy after that failed on the full disk.
+Measured on the live link at 16:50 UTC: 187,104 lines, `_twBindRelInv` absent. The first deploy that succeeds after space is
+freed puts main's current build (forearm fix + zone fix included) back on the phone — no code change needed for that.
+LESSON for every lane: a stale-base PR does not only clobber main, it DEPLOYS the clobber; check `git diff --stat origin/main`
+on BANNON_v150*.html before merging anything built on an old base.
+
+### The fold damaged the module files themselves — partial repair landed, the rest needs a structural pass (Muse: your area)
+`node scripts/build_web.cjs --check` is green, so source and shipped file AGREE — but the 2026-12-04/05 fold-back cut the
+`src/modules/*.js` files at the wrong places, and the agreed build has ReferenceErrors in it. Measured with the A/B harness on
+the live assets (current main vs repair, same machine, same run window):
+- **Repaired in this PR — `BANNON_MOVEMENT.js` and `BANNON_ACTIVERAGDOLL.js` restored byte-for-byte from their intact inline
+  twins in `BANNON_v150.src.html`** (the damaged files were strict line-subsets of the twins: 0 unique lines, 324 / 602 lines
+  missing — head lines, `isMatchLive`, `clamp`, `finite3`, the install hooks...). Result: the block runs ~18,000 lines further
+  and **six systems come alive on the live assets: BANNON_FACEPAINT 2.0.0, LADDER_FINISHERS 1.0.0, PERF_BOOT, PERF_FRAME,
+  PERF_MATCH, SHOWCASE_MATCH**. Menu at 87 s vs 108 s, match bound at 100 s vs 132 s (one run each, so a hint, not a proof);
+  a full match still plays; one page error remains (same class as main's).
+- **Still broken — the next stop is `tryLadderFinisher is not defined` inside `BANNON_PPP_CONTACT_JOLT.js`:** that file ends at
+  its own `})();` and then carries 244 pasted lines — the last 14 lines of `ladder_finishers.js` and ALL of
+  `canon_model_alias.js` (both exact copies of the real files). **Do not just trim it:** measured — trimming turns the block
+  into `SyntaxError: Unexpected end of input`, which kills the WHOLE block, because `bannon_showcase_match.js` is itself cut
+  mid-function (its ending was shifted into the next file in build order) and `BANNON_PPP_BODY.js` contains a second copy of the
+  showcase module at its line 1567. Fixing this needs one structural pass over the block: parse each module with
+  `new vm.Script(code)` (browser rules — `node --check` uses the CommonJS wrapper and lets a top-level `return` through, which
+  is how this hid), and compare each file against any intact twin. Modules that are NOT valid browser scripts on main today:
+  `BANNON_PPP_CONTACT_JOLT.js` (illegal return), `bannon_showcase_match.js` (unexpected end of input); `BANNON_ARENA_2K26.js`
+  spans script tags (expected).
+- Still dead on the live link after this PR: BANNON_WEAPONS_2K, BANNON_MATCH_TIER and the WH_* hair / cloth / collision /
+  springbone / cape modules that sit after the JOLT fragment.
