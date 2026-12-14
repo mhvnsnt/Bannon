@@ -92,9 +92,12 @@ jobs:
           # Sharded: full entrance decoded output is multi-GB; one leg
           # blew artifact quota (500MB Free total) / disk. ~230 pac/leg.
           base = [
-              ("entrance-full", "assets/2k19-packs/entrance-full", 919, 743, 4),
-              ("entrance", "assets/2k19-packs/entrance", 185, 227, 2),
-              ("moves", "assets/2k19-packs/moves", 13, 21, 1),
+              # Counts verified by pac #6 manifests 2026-12-14
+              # (audit said 919/185/13; actual 920/186/66 — moves
+              # limit 13 would have decoded only 13 of 66).
+              ("entrance-full", "assets/2k19-packs/entrance-full", 920, 743, 4),
+              ("entrance", "assets/2k19-packs/entrance", 186, 227, 2),
+              ("moves", "assets/2k19-packs/moves", 66, 180, 1),
           ]
           sel = os.environ["SET"]
           legs = []
@@ -168,6 +171,8 @@ jobs:
                       for c in iter(lambda: fh.read(1 << 20), b""): h.update(c)
                   rows.append((os.path.relpath(p, "repo"), os.path.getsize(p),
                                h.hexdigest(), magic.hex()))
+          rows.sort()  # deterministic: shard offsets mean the same
+          # slice on every leg/run (os.walk order differed per leg)
           if not rows:
               sys.exit(f"FATAL: 0 .pac under {root} — layout differs from audit; "
                        "census.yml output is the source of truth for the path.")
@@ -527,8 +532,8 @@ jobs:
               ap.add_argument("--repo", default=".", help="prefix for manifest paths")
               ap.add_argument("--out", required=True, help="output directory")
               ap.add_argument("--limit", type=int, default=0, help="decode only first N")
-            ap.add_argument("--offset", type=int, default=0)
-            ap.add_argument("--allow-failed", action="store_true", help="manifest partials, exit 0")
+              ap.add_argument("--offset", type=int, default=0)
+              ap.add_argument("--allow-failed", action="store_true", help="manifest partials, exit 0")
               ap.add_argument("--summary-json", help="write run summary JSON here")
               a = ap.parse_args(argv)
 
@@ -538,8 +543,12 @@ jobs:
                       lines = [l.rstrip("\n") for l in fh if l.strip()]
                   for line in lines[1:]:                    # skip header
                       inputs.append(os.path.join(a.repo, line.split("\t")[0]))
-              if a.limit:
-                  inputs = inputs[:a.limit]
+              # Shard slice: offset MUST apply or every shard decodes
+              # the first files and the rest never get decoded
+              # (2026-12-14 pac #6 defect, with the indent bug above).
+              if a.offset or a.limit:
+                  end = a.offset + a.limit if a.limit else None
+                  inputs = inputs[a.offset:end]
               if not inputs:
                   print("FATAL: no input .pac files", file=sys.stderr)
                   return 1
