@@ -1,0 +1,85 @@
+name: Pack full game backup
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /BANNON_v150.html
+            /manifest.json
+            /assets/icons/
+            /scripts/bundle_apk_assets.cjs
+            /assets/*.json
+            /assets/audio/2k26/*.json
+            /assets/creation/
+            /assets/data/*.json
+            /assets/data/godwithin/
+            /assets/data/wwe2k26-sdb/*.json
+            /assets/dialogue/*.json
+            /assets/images/
+            /assets/js/
+            /assets/matchtypes/
+            /assets/mocap/*.json
+            /assets/mocap/open/
+            /assets/models/*.glb
+            /assets/models/2k26/arena/
+            /assets/models/arena_props/
+            /assets/models/env/mdickie/world/venues.json
+            /assets/models/mdickie_char/
+            /assets/models/props/
+            /assets/modes/
+            /assets/moves/*.json
+            /assets/moves/2k19/*.json
+            /assets/moves/2k26/*.json
+            /assets/moves/2k26/clips-animit/
+            /assets/moves/clips/
+            /assets/moves/nm/*.json
+            /assets/moves/no-mercy/*.json
+            /assets/moves/wmxix/
+            /assets/moves/wmxix-samples/testbed/skeleton.json
+            /assets/physics/mhero/facepaint/regions.json
+            /assets/physics/ppp/movesets/sample-brawler.json
+            /assets/portraits/
+            /assets/props/2k26/
+            /assets/reference/defjam-vendetta-recomp/six-sided-ring/
+            /assets/reference/modhunt/glb/rings/
+            /assets/reference/wwe2k19/glb/arenas/
+            /assets/reference/wwe2k19/textures/
+            /assets/reference/wwe2k26/arenas/
+            /assets/reference/wwe2k26/glb/arena/
+            /assets/reference/wwe2k26/glb/audience/
+            /assets/ring/
+            /assets/shows/
+            /assets/tron/
+            /assets/ui/themes/
+            /assets/vendor/
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - name: Assemble full game and split
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p site/assets/icons parts
+          cp BANNON_v150.html site/index.html
+          cp manifest.json site/manifest.json || true
+          cp assets/icons/icon-192.png assets/icons/icon-512.png assets/icons/apple-touch-icon.png site/assets/icons/ || true
+          node scripts/bundle_apk_assets.cjs BANNON_v150.html "$PWD/site"
+          du -sh site; find site -type f | wc -l
+          tar -czf full-game.tar.gz -C site .
+          split -b 20M full-game.tar.gz parts/full-game.tar.gz.part-
+          ls -lh parts/
+      - name: Publish parts as release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release delete backup-pack-20261214 --yes --cleanup-tag || true
+          gh release create backup-pack-20261214 parts/* --title "Full game backup pack 2026-12-14" --notes "Full Bannon game + asset bundle, split tar.gz parts for the free backup home."
