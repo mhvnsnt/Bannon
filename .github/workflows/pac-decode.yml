@@ -1,0 +1,366 @@
+# Bannon WWE 2K19 .pac decode — inventory first, decode only with a real tool.
+#
+# The pile (REPO_UNPACKED_AUDIT.md 2026-12-14): 1,100+ .pac files extracted
+# from archives but never decoded —
+#   assets/2k19-packs/entrance-full   919 .pac / 743.1 MB
+#   assets/2k19-packs/entrance        185 .pac / 226.7 MB
+#   assets/2k19-packs/moves            13 .pac /  20.9 MB (+ unlisted motion dir)
+# Exact sub-layout is partly unverified (entrance-full/{mods,pac} per
+# UNPACKED_RETAIL_QUEUE.md), so this workflow DISCOVERS *.pac recursively
+# under each set path instead of trusting a fixed layout.
+#
+# TOOL STATUS — read before running:
+#   No .pac decoder is named anywhere in the local bannon-pack docs, and
+#   connector code search over mhvnsnt/Bannon returned 0/incomplete for
+#   pac-tool queries on 2026-12-14 (huge repo; search does not index
+#   binaries). Candidate tools from the WWE 2K modding scene — ALL
+#   UNVERIFIED against this repo's files, none vendored here:
+#     * CakeTools / Cake Tools — WWE 2K .pac extraction/repacking (Windows)
+#     * rePac — .pac extract/inject tool (Windows)
+#     * PacEditor / WWE 2K19 Pac tools — community .pac editors (Windows)
+#   Most are Windows GUI/CLI exes. This workflow therefore:
+#     1. Inventories every .pac (count, bytes, sha256, header magic) and
+#        uploads that manifest as an artifact — useful with no tool at all.
+#     2. Probes for a decoder: explicit tool_url/tool_cmd inputs, a tool
+#        vendored in the repo under tools/pac/, or a known name on PATH.
+#     3. If NO decoder is found, FAILS LOUDLY (exit 1, named blocker)
+#        after the inventory artifact is uploaded. It never fake-decodes,
+#        never renames .pac to something else and calls it done.
+#     4. With a decoder: sample-decodes N files first, verifies non-empty
+#        output, only then decodes the full set (if full=true), writes a
+#        checksum manifest of inputs AND outputs, publishes like
+#        extract-retail.yml (artifact under cap, or sibling repo chunked).
+#
+# To make decode real, supply ONE of:
+#   - tool_url: direct https URL to a decoder .zip (CLI build), plus
+#     tool_cmd template, e.g.  CakeTools.exe -extract {input} {output}
+#     ({input}/{output} are substituted per file; quote paths in template
+#     only if the tool needs it — paths here contain no spaces by design
+#     except the set dirs, which are space-free.)
+#   - or vendor the decoder in Bannon at tools/pac/ (small, text-manifest
+#     + binary via chunk pattern if >95MB) and pass its repo-relative
+#     path as tool_cmd's first token.
+# Windows-only decoder => set runner=windows-latest.
+#
+# Upload destination: .github/workflows/pac-decode.yml in mhvnsnt/Bannon.
+name: pac-decode
+
+"on":
+  workflow_dispatch:
+    inputs:
+      set:
+        description: "Which .pac set"
+        required: true
+        default: "moves"
+        type: choice
+        options: [moves, entrance, entrance-full, all]
+      tool_url:
+        description: "Optional https URL to decoder .zip (empty = probe repo/PATH, fail if none)"
+        required: false
+        default: ""
+        type: string
+      tool_cmd:
+        description: "Decoder command template with {input} and {output} placeholders"
+        required: false
+        default: ""
+        type: string
+      sample_count:
+        description: "Files to sample-decode and verify before any full run"
+        required: true
+        default: "5"
+        type: string
+      full:
+        description: "Decode the full set after the sample passes"
+        required: true
+        default: false
+        type: boolean
+      publish:
+        description: "Where decoded output goes (inventory artifact always uploaded)"
+        required: true
+        default: "artifact"
+        type: choice
+        options: [none, artifact, sibling]
+      archive_repo:
+        description: "Sibling archive repo for publish=sibling"
+        required: true
+        default: "mhvnsnt/Bannon-retail-archive"
+        type: string
+      runner:
+        description: "ubuntu-latest, or windows-latest for Windows-only decoders"
+        required: true
+        default: "ubuntu-latest"
+        type: choice
+        options: [ubuntu-latest, windows-latest]
+      ref:
+        description: "Branch/tag/SHA of Bannon to read from"
+        required: true
+        default: "main"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pac-decode-${{ inputs.set }}
+  cancel-in-progress: false
+
+jobs:
+  pac-decode:
+    name: ${{ matrix.id }}
+    if: ${{ inputs.set == 'all' || inputs.set == matrix.id }}
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - id: entrance-full
+            sparse_path: assets/2k19-packs/entrance-full
+            expected_pac: 919
+            approx_mb: 743
+          - id: entrance
+            sparse_path: assets/2k19-packs/entrance
+            expected_pac: 185
+            approx_mb: 227
+          - id: moves
+            sparse_path: assets/2k19-packs/moves
+            expected_pac: 13
+            approx_mb: 21
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SET_ID: ${{ matrix.id }}
+      SPARSE_PATH: ${{ matrix.sparse_path }}
+      EXPECTED_PAC: ${{ matrix.expected_pac }}
+      TOOL_URL: ${{ inputs.tool_url }}
+      TOOL_CMD: ${{ inputs.tool_cmd }}
+      SAMPLE_COUNT: ${{ inputs.sample_count }}
+    steps:
+      - name: Sparse partial clone — only this .pac set (+ tools/pac if present)
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none --sparse --depth 1 \
+            --branch "${{ inputs.ref }}" \
+            "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" repo
+          cd repo
+          git sparse-checkout set "${SPARSE_PATH}" tools/pac || \
+            git sparse-checkout set "${SPARSE_PATH}"
+          git rev-parse HEAD | tee ../head-sha.txt
+          du -sh . || true
+          find . -iname '*.pac' | wc -l
+
+      - name: Inventory every .pac (count, bytes, sha256, header magic)
+        id: inventory
+        run: |
+          set -euo pipefail
+          mkdir -p out decoded
+          cat > /tmp/inventory.py <<'PY'
+          import hashlib, os, sys
+          root = os.path.join("repo", os.environ["SPARSE_PATH"])
+          if not os.path.isdir(root):
+              sys.exit(f"FATAL: {root} not in repo — run census.yml, fix matrix path.")
+          rows = []
+          for dirpath, _d, files in os.walk(root):
+              for fn in sorted(files):
+                  if not fn.lower().endswith(".pac"):
+                      continue
+                  p = os.path.join(dirpath, fn)
+                  h = hashlib.sha256(); magic = b""
+                  with open(p, "rb") as fh:
+                      magic = fh.read(16); h.update(magic)
+                      for c in iter(lambda: fh.read(1 << 20), b""): h.update(c)
+                  rows.append((os.path.relpath(p, "repo"), os.path.getsize(p),
+                               h.hexdigest(), magic.hex()))
+          if not rows:
+              sys.exit(f"FATAL: 0 .pac under {root} — layout differs from audit; "
+                       "census.yml output is the source of truth for the path.")
+          with open("out/PAC-MANIFEST.tsv", "w") as fh:
+              fh.write("path\tbytes\tsha256\theader16_hex\n")
+              for r in rows:
+                  fh.write("\t".join(map(str, r)) + "\n")
+          magics = {}
+          for r in rows: magics[r[3][:8]] = magics.get(r[3][:8], 0) + 1
+          total = sum(r[1] for r in rows)
+          print(f"pac_files={len(rows)} expected~{os.environ['EXPECTED_PAC']} "
+                f"bytes={total}")
+          print("header magics (first 4 bytes hex -> count):", magics)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+              fh.write(f"pac_count={len(rows)}\npac_bytes={total}\n")
+          PY
+          python3 /tmp/inventory.py || python /tmp/inventory.py
+          echo "## pac-decode ${SET_ID} (audit expected ~${EXPECTED_PAC} .pac)" >> "$GITHUB_STEP_SUMMARY"
+          wc -l out/PAC-MANIFEST.tsv >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload inventory artifact (always — this is real output by itself)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pac-${{ matrix.id }}-inventory
+          path: out/
+          retention-days: 90
+          if-no-files-found: warn
+
+      - name: Probe for a decoder (input URL, repo tools/pac, known PATH names)
+        id: probe
+        run: |
+          set -euo pipefail
+          mkdir -p tool
+          found=""
+          if [ -n "${TOOL_URL}" ]; then
+            echo "Downloading decoder from tool_url input..."
+            curl -fL "${TOOL_URL}" -o tool/decoder.zip
+            (cd tool && (unzip -o decoder.zip || 7z x -y decoder.zip))
+            found="tool_url"
+          fi
+          if [ -z "${found}" ] && [ -d repo/tools/pac ] && \
+             [ -n "$(find repo/tools/pac -type f | head -1)" ]; then
+            cp -r repo/tools/pac/. tool/
+            found="repo tools/pac/"
+          fi
+          if [ -z "${found}" ]; then
+            for name in CakeTools caketools rePac repac PacEditor paceditor; do
+              if command -v "${name}" >/dev/null 2>&1; then
+                found="PATH:${name}"; break
+              fi
+            done
+          fi
+          echo "decoder source: ${found:-NONE}"
+          find tool -type f | head -20 || true
+          echo "found=${found}" >> "$GITHUB_OUTPUT"
+          if [ -z "${found}" ] || [ -z "${TOOL_CMD}" ]; then
+            echo "::error::NO .pac DECODER AVAILABLE — decode NOT done." \
+                 "Inventory artifact above is the only output of this run." \
+                 "Blocker: no decoder is vendored in Bannon (tools/pac/ empty" \
+                 "or absent), none of CakeTools/rePac/PacEditor is on the" \
+                 "runner PATH, and/or tool_cmd template was not supplied." \
+                 "Fix: re-run with tool_url=<https zip of a CLI decoder> and" \
+                 "tool_cmd='<exe> ... {input} {output}' (runner=windows-latest" \
+                 "for Windows tools), or vendor the decoder at tools/pac/." \
+                 "Candidate tools are UNVERIFIED against these files — the" \
+                 "sample step below proves one before any full decode."
+            exit 1
+          fi
+
+      - name: Sample-decode + verify non-empty output (gate for full run)
+        run: |
+          set -euo pipefail
+          cat > /tmp/decode.py <<'PY'
+          import os, shlex, subprocess, sys
+          TEMPLATE = os.environ["TOOL_CMD"]
+          LIMIT = int(os.environ["SAMPLE_COUNT"]) if os.environ.get("PHASE") == "sample" else 0
+          rows = [l.split("\t") for l in
+                  open("out/PAC-MANIFEST.tsv").read().splitlines()[1:] if l]
+          if LIMIT: rows = rows[:LIMIT]
+          done = 0
+          for rel, *_rest in rows:
+              src = os.path.join("repo", rel)
+              dest = os.path.join("decoded", rel)
+              os.makedirs(os.path.dirname(dest), exist_ok=True)
+              cmd = TEMPLATE.replace("{input}", src).replace("{output}", dest)
+              print("+", cmd, flush=True)
+              def snapshot():
+                  snap = {}
+                  for dp, _d, fs in os.walk("decoded"):
+                      for f in fs:
+                          fp = os.path.join(dp, f)
+                          snap[fp] = os.path.getsize(fp)
+                  return snap
+              before = snapshot()
+              r = subprocess.run(shlex.split(cmd))
+              after = snapshot()
+              produced = [fp for fp, sz in after.items()
+                          if sz > 0 and before.get(fp) != sz]
+              if r.returncode != 0 or not produced:
+                  sys.exit(f"FATAL: decoder failed or produced nothing for {rel} "
+                           f"(rc={r.returncode}). Tool/template is wrong for "
+                           "these .pac files — full decode NOT attempted.")
+              done += 1
+          print(f"decoded {done} file(s) with verified non-empty output")
+          PY
+          PHASE=sample python3 /tmp/decode.py || PHASE=sample python /tmp/decode.py
+          find decoded -type f | head -20; du -sh decoded
+
+      - name: Full decode (only if requested and sample passed)
+        if: ${{ inputs.full }}
+        run: |
+          set -euo pipefail
+          PHASE=full python3 /tmp/decode.py || PHASE=full python /tmp/decode.py
+          du -sh decoded; find decoded -type f | wc -l
+
+      - name: Decoded-output checksum manifest
+        if: ${{ inputs.full }}
+        run: |
+          set -euo pipefail
+          (cd decoded && find . -type f -print0 | sort -z | \
+             xargs -0 sha256sum) > out/DECODED-MANIFEST.sha256 || \
+          python3 - <<'PY'
+          import hashlib, os
+          with open("out/DECODED-MANIFEST.sha256", "w") as fh:
+              for dp, _d, fs in os.walk("decoded"):
+                  for f in sorted(fs):
+                      p = os.path.join(dp, f)
+                      h = hashlib.sha256(open(p, "rb").read()).hexdigest()
+                      fh.write(f"{h}  {os.path.relpath(p, 'decoded')}\n")
+          PY
+          wc -l out/DECODED-MANIFEST.sha256
+
+      - name: Upload decoded artifact (full run, publish=artifact)
+        if: ${{ inputs.full && inputs.publish == 'artifact' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: pac-${{ matrix.id }}-decoded
+          path: |
+            decoded/
+            out/
+          retention-days: 30
+          compression-level: 0
+
+      - name: Publish decoded output to sibling archive repo (chunked)
+        if: ${{ inputs.full && inputs.publish == 'sibling' }}
+        env:
+          ARCHIVE_REPO_TOKEN: ${{ secrets.ARCHIVE_REPO_TOKEN }}
+          DEST: sibling/decoded/pac-${{ matrix.id }}
+        run: |
+          set -euo pipefail
+          if [ -z "${ARCHIVE_REPO_TOKEN}" ]; then
+            echo "::error::publish=sibling needs secret ARCHIVE_REPO_TOKEN" \
+                 "(contents:write on ${{ inputs.archive_repo }} only)." \
+                 "Decoded output NOT published; re-run publish=artifact" \
+                 "to keep it, or set the secret."
+            exit 1
+          fi
+          git clone --depth 1 \
+            "https://x-access-token:${ARCHIVE_REPO_TOKEN}@github.com/${{ inputs.archive_repo }}.git" \
+            sibling
+          dest="sibling/decoded/pac-${SET_ID}"
+          mkdir -p "${dest}"
+          cp -r decoded/. "${dest}/"
+          cp out/PAC-MANIFEST.tsv out/DECODED-MANIFEST.sha256 "${dest}/"
+          # Chunk any file over the 95MB safety line (100MB GitHub cap).
+          python3 - <<'PY'
+          import os
+          LIMIT = 95 * 1024 * 1024
+          dest = os.environ["DEST"]
+          for dp, _d, fs in os.walk(dest):
+              for f in fs:
+                  p = os.path.join(dp, f)
+                  if os.path.getsize(p) <= LIMIT: continue
+                  n = 0
+                  with open(p, "rb") as fh:
+                      while True:
+                          c = fh.read(LIMIT)
+                          if not c: break
+                          open(f"{p}.part{n:03d}", "wb").write(c); n += 1
+                  os.remove(p)
+                  print(f"chunked {p} into {n} parts")
+          PY
+          cd sibling
+          git config user.name "bannon-pac[bot]"
+          git config user.email "actions@github.com"
+          git add "decoded/pac-${SET_ID}"
+          git diff --cached --quiet && { echo "nothing new"; exit 0; }
+          git commit -m "pac-decode ${SET_ID} from Bannon @ $(cat ../head-sha.txt)"
+          git push

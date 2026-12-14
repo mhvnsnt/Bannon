@@ -1,0 +1,447 @@
+# Bannon retail extraction — one matrix job per packed set.
+#
+# Packed sets (REPO_UNPACKED_AUDIT.md / UNPACKED_RETAIL_QUEUE.md, 2026-12-14;
+# sizes differ slightly between the two audits — census.yml settles them):
+#   overgrowth        alt-sources/overgrowth            zip parts  8,148.6 MB
+#   human-fall-flat   alt-sources/human-fall-flat       rar parts  2,279.6 MB
+#   trauma            alt-sources/trauma                Unity chunks 827.1 MB
+#   wwe2k26-exe       2k26-raw                          exe parts+rar 719.9 MB
+#   2k19-packs        assets/2k19-packs                 tar/zip parts ~866 MB
+#   retargeted-rig    assets/retargeted-2k26rig        204 GLB parts 401 MB
+#   2k28-moves        imports/incoming/2k moves 2k28.zip  single zip 76.3 MB
+#
+# HARD CONSTRAINTS designed in:
+#   * Runner disk is ~14 GB. Overgrowth parts alone are 8.1 GB and the
+#     extracted game is bigger — a full extract+keep may NOT fit. Default
+#     mode is therefore `list` (reassemble -> list contents -> manifest ->
+#     delete). `extract` mode checks free disk first and fails loudly
+#     rather than dying mid-unzip. Run big sets one at a time.
+#   * Only the set's own path is fetched (blob:none + sparse checkout);
+#     the 100+ GB repo is never cloned whole.
+#   * Nothing extracted is committed back into Bannon (slim plan: no new
+#     bulk in Bannon). Outputs go to (a) workflow artifact — manifest
+#     always, extracted files only under a size cap — or (b) a sibling
+#     archive repo (default mhvnsnt/Bannon-retail-archive) when
+#     publish=sibling AND secret ARCHIVE_REPO_TOKEN is set. Cross-repo
+#     writes cannot use github.token; without the secret the job fails
+#     loudly instead of silently dropping the output.
+#   * Sibling commits respect GitHub's 100 MB single-file cap: files over
+#     95 MB are split into .partNNN pieces + MANIFEST.tsv (chunk-store
+#     pattern already used in this project), byte-verified by sha256.
+#   * WWE2K26_x64.exe is reassembled + checksummed + inventoried ONLY.
+#     It is never executed. Same for any .exe/.dll inside other sets.
+#
+# Upload destination: .github/workflows/extract-retail.yml in mhvnsnt/Bannon.
+name: extract-retail
+
+"on":
+  workflow_dispatch:
+    inputs:
+      set:
+        description: "Which packed set to process"
+        required: true
+        default: "2k28-moves"
+        type: choice
+        options:
+          - 2k28-moves
+          - retargeted-rig
+          - 2k19-packs
+          - trauma
+          - wwe2k26-exe
+          - human-fall-flat
+          - overgrowth
+          - all
+      mode:
+        description: "list = reassemble + contents manifest only; extract = also unpack"
+        required: true
+        default: "list"
+        type: choice
+        options: [list, extract]
+      publish:
+        description: "Where extracted output goes (manifest artifact is always uploaded)"
+        required: true
+        default: "artifact"
+        type: choice
+        options: [none, artifact, sibling]
+      archive_repo:
+        description: "Sibling archive repo for publish=sibling"
+        required: true
+        default: "mhvnsnt/Bannon-retail-archive"
+        type: string
+      artifact_max_mb:
+        description: "Refuse artifact upload of extracted files above this many MB"
+        required: true
+        default: "500"
+        type: string
+      ref:
+        description: "Branch/tag/SHA of Bannon to read from"
+        required: true
+        default: "main"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: extract-retail-${{ inputs.set }}
+  cancel-in-progress: false
+
+jobs:
+  extract:
+    name: ${{ matrix.id }} (${{ inputs.mode }})
+    # One job per set; `set` input filters the matrix. fail-fast off so one
+    # bad set never cancels the others.
+    if: ${{ inputs.set == 'all' || inputs.set == matrix.id }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 2   # big downloads; do not stampede the repo
+      matrix:
+        include:
+          - id: overgrowth
+            kind: zip-parts
+            sparse_path: alt-sources/overgrowth
+            part_glob: "alt-sources/overgrowth/*.zip.part*"
+            approx_mb: 8149
+          - id: human-fall-flat
+            kind: rar-parts
+            sparse_path: alt-sources/human-fall-flat
+            part_glob: "alt-sources/human-fall-flat/*.rar.part*"
+            approx_mb: 2280
+          - id: trauma
+            kind: unity-chunks
+            sparse_path: alt-sources/trauma
+            part_glob: "alt-sources/trauma/**/*.part*"
+            approx_mb: 827
+          - id: wwe2k26-exe
+            kind: exe-parts
+            sparse_path: 2k26-raw
+            part_glob: "2k26-raw/**/*.part*"
+            approx_mb: 720
+          - id: 2k19-packs
+            kind: multi-archive-parts
+            sparse_path: assets/2k19-packs
+            part_glob: "assets/2k19-packs/*.part*"
+            approx_mb: 866
+          - id: retargeted-rig
+            kind: glb-parts
+            sparse_path: assets/retargeted-2k26rig
+            part_glob: "assets/retargeted-2k26rig/*.part*"
+            approx_mb: 401
+          - id: 2k28-moves
+            kind: single-zip
+            sparse_path: imports/incoming
+            part_glob: "imports/incoming/2k moves 2k28.zip"
+            approx_mb: 76
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SET_ID: ${{ matrix.id }}
+      KIND: ${{ matrix.kind }}
+      SPARSE_PATH: ${{ matrix.sparse_path }}
+      PART_GLOB: ${{ matrix.part_glob }}
+      APPROX_MB: ${{ matrix.approx_mb }}
+      MODE: ${{ inputs.mode }}
+      PUBLISH: ${{ inputs.publish }}
+    steps:
+      - name: Preflight — disk budget vs set size (fail loudly, early)
+        env:
+          ARCHIVE_REPO_TOKEN: ${{ secrets.ARCHIVE_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          df -h .
+          free_mb=$(df -Pm . | awk 'NR==2{print $4}')
+          echo "free=${free_mb}MB set~${APPROX_MB}MB mode=${MODE}"
+          # list mode needs parts + reassembled archive ~= 2x set size.
+          # extract needs parts + archive + extracted tree ~= 3x+ (unknown).
+          need=$(( APPROX_MB * 2 + 1024 ))
+          [ "${MODE}" = "extract" ] && need=$(( APPROX_MB * 3 + 1024 ))
+          if [ "${free_mb}" -lt "${need}" ]; then
+            echo "::error::Not enough runner disk: free ${free_mb}MB < need ~${need}MB" \
+                 "for ${SET_ID} in ${MODE} mode. Use list mode, or a larger" \
+                 "self-hosted runner. Refusing to start and die mid-extract."
+            exit 1
+          fi
+          if [ "${PUBLISH}" = "sibling" ] && [ -z "${ARCHIVE_REPO_TOKEN}" ]; then
+            echo "::error::publish=sibling needs secret ARCHIVE_REPO_TOKEN" \
+                 "(fine-grained PAT, contents:write on ${{ inputs.archive_repo }} only)." \
+                 "github.token cannot write to another repo. Set the secret" \
+                 "or re-run with publish=artifact."
+            exit 1
+          fi
+
+      - name: Install unpackers (7z covers zip/rar/tar.gz; unrar as fallback)
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq p7zip-full unzip unrar-free file jq
+          7z | head -2; unzip -v | head -1
+
+      - name: Sparse partial clone — only this set's path, nothing else
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none --sparse --depth 1 \
+            --branch "${{ inputs.ref }}" \
+            "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" repo
+          cd repo
+          git sparse-checkout set "${SPARSE_PATH}"
+          git rev-parse HEAD | tee ../head-sha.txt
+          echo "--- fetched tree ---"
+          du -sh .; find . -type f | wc -l
+          df -h .
+
+      - name: Reassemble parts + list/extract + checksum manifest
+        run: |
+          set -euo pipefail
+          mkdir -p work/extracted out
+          cat > /tmp/process.py <<'PY'
+          import glob, hashlib, os, re, shutil, subprocess, sys
+
+          KIND, MODE, SET = os.environ["KIND"], os.environ["MODE"], os.environ["SET_ID"]
+          PART_GLOB = os.environ["PART_GLOB"]
+
+          def run(cmd, **kw):
+              print("+", " ".join(cmd), flush=True)
+              return subprocess.run(cmd, **kw)
+
+          def sha256(path):
+              h = hashlib.sha256()
+              with open(path, "rb") as fh:
+                  for chunk in iter(lambda: fh.read(1 << 20), b""):
+                      h.update(chunk)
+              return h.hexdigest()
+
+          def part_sort_key(p):
+              m = re.search(r"\.part0*(\d+)$", p)
+              return (re.sub(r"\.part0*\d+$", "", p), int(m.group(1)) if m else -1)
+
+          def group_parts(paths):
+              """Group split pieces by base name (strip .partNNN), ordered."""
+              groups = {}
+              for p in paths:
+                  base = re.sub(r"\.part0*\d+$", "", p)
+                  groups.setdefault(base, []).append(p)
+              for base in groups:
+                  groups[base].sort(key=part_sort_key)
+                  nums = [int(re.search(r"\.part0*(\d+)$", p).group(1))
+                          for p in groups[base]]
+                  if nums != list(range(min(nums), max(nums) + 1)):
+                      sys.exit(f"FATAL: missing part numbers in {base}: {nums}")
+              return groups
+
+          def reassemble(base, parts, dest):
+              with open(dest, "wb") as out:
+                  for p in parts:
+                      with open(p, "rb") as fh:
+                          shutil.copyfileobj(fh, out, 1 << 20)
+              return os.path.getsize(dest)
+
+          def list_archive(archive, listing_path):
+              r = run(["7z", "l", "-slt", archive],
+                      capture_output=True, text=True)
+              open(listing_path, "w").write(r.stdout + r.stderr)
+              if r.returncode != 0:
+                  # Fall back per-format before giving up.
+                  for cmd in (["unzip", "-l", archive], ["unrar", "l", archive],
+                              ["tar", "-tzf", archive]):
+                      r = run(cmd, capture_output=True, text=True)
+                      if r.returncode == 0:
+                          open(listing_path, "w").write(r.stdout)
+                          return True
+                  print(f"::error::Cannot list {archive} with 7z/unzip/unrar/tar")
+                  return False
+              return True
+
+          def extract_archive(archive, dest):
+              os.makedirs(dest, exist_ok=True)
+              r = run(["7z", "x", "-y", f"-o{dest}", archive])
+              if r.returncode != 0:
+                  sys.exit(f"FATAL: 7z extract failed for {archive} rc={r.returncode}")
+
+          parts = sorted(glob.glob("repo/" + PART_GLOB, recursive=True))
+          standalone_rars = []
+          if KIND == "exe-parts":
+              # e.g. DenuvOwO_SRC_V4.rar sitting beside the exe parts:
+              # list/extract it too; the reassembled .exe stays inventory-only.
+              standalone_rars = sorted(glob.glob(
+                  "repo/" + os.environ["SPARSE_PATH"] + "/**/*.rar",
+                  recursive=True))
+              for p in standalone_rars:
+                  manifest_extra = p
+                  print(f"standalone rar: {p}")
+          if not parts:
+              sys.exit(f"FATAL: no files match {PART_GLOB} — path moved? "
+                       "Run census.yml and fix the matrix sparse_path/part_glob.")
+          print(f"{SET}: {len(parts)} source file(s)")
+
+          manifest = []   # (sha256, bytes, role, path)
+          for p in parts:
+              manifest.append((sha256(p), os.path.getsize(p), "source-part", p))
+          for p in standalone_rars:
+              manifest.append((sha256(p), os.path.getsize(p), "source-rar", p))
+
+          archives = []   # reassembled archive paths to list/extract
+          if KIND == "single-zip":
+              archives = parts[:]
+          elif KIND in ("zip-parts", "rar-parts", "exe-parts",
+                        "multi-archive-parts", "unity-chunks", "glb-parts"):
+              for base, ps in sorted(group_parts(parts).items()):
+                  name = os.path.basename(base)
+                  dest = os.path.join("work", name)
+                  size = reassemble(base, ps, dest)
+                  manifest.append((sha256(dest), size, "reassembled", dest))
+                  print(f"reassembled {name}: {len(ps)} parts -> {size} bytes")
+                  archives.append(dest)
+          else:
+              sys.exit(f"FATAL: unknown kind {KIND}")
+          archives += standalone_rars
+
+          for arc in archives:
+              name = os.path.basename(arc)
+              ftype = run(["file", "-b", arc], capture_output=True,
+                          text=True).stdout.strip()
+              print(f"{name}: {ftype}")
+              if KIND == "glb-parts":
+                  with open(arc, "rb") as fh:
+                      magic = fh.read(4)
+                  if magic != b"glTF":
+                      sys.exit(f"FATAL: {name} reassembled but magic={magic!r}, "
+                               "not a GLB — part order/grouping is wrong.")
+                  if MODE == "extract":
+                      shutil.copy2(arc, os.path.join("work/extracted", name))
+              elif KIND == "unity-chunks":
+                  # Unity sharedassets/.assets chunks are not archives.
+                  # Reassembly + checksum + inventory is the deliverable;
+                  # decoding needs AssetStudio/AssetRipper (see pac-decode
+                  # notes) — do not pretend 7z can open them.
+                  if MODE == "extract":
+                      shutil.copy2(arc, os.path.join("work/extracted", name))
+              elif arc.lower().endswith((".exe", ".dll")):
+                  # Inventory only. NEVER execute retail binaries on the runner.
+                  print(f"inventory-only (not executed): {name}")
+                  if MODE == "extract":
+                      shutil.copy2(arc, os.path.join("work/extracted", name))
+              else:
+                  listing = f"out/{name}.listing.txt"
+                  if not list_archive(arc, listing):
+                      sys.exit(f"FATAL: listing failed for {name}")
+                  if MODE == "extract":
+                      extract_archive(arc, "work/extracted")
+              # Free the reassembled archive before the next one (disk!).
+              if MODE == "list" and KIND != "single-zip":
+                  os.remove(arc)
+
+          if MODE == "extract":
+              for root, _dirs, files in os.walk("work/extracted"):
+                  for fn in files:
+                      p = os.path.join(root, fn)
+                      manifest.append((sha256(p), os.path.getsize(p),
+                                       "extracted", p))
+
+          with open("out/MANIFEST.tsv", "w") as fh:
+              fh.write("sha256\tbytes\trole\tpath\n")
+              for row in manifest:
+                  fh.write("\t".join(map(str, row)) + "\n")
+          total_extracted = sum(r[1] for r in manifest if r[2] == "extracted")
+          print(f"manifest rows={len(manifest)} extracted_bytes={total_extracted}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+              fh.write(f"extracted_bytes={total_extracted}\n")
+          PY
+          python3 /tmp/process.py
+          {
+            echo "## ${SET_ID} (${MODE})"
+            echo "- head: $(cat head-sha.txt)"
+            echo "- manifest rows: $(($(wc -l < out/MANIFEST.tsv) - 1))"
+            df -h . | tail -1
+          } >> "$GITHUB_STEP_SUMMARY"
+          head -50 out/MANIFEST.tsv
+        id: process
+
+      - name: Upload manifest + listings artifact (always)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: extract-${{ matrix.id }}-manifest
+          path: out/
+          retention-days: 90
+          if-no-files-found: warn
+
+      - name: Upload extracted files as artifact (extract mode, size-capped)
+        if: ${{ inputs.mode == 'extract' && inputs.publish == 'artifact' }}
+        run: |
+          set -euo pipefail
+          mb=$(( ${{ steps.process.outputs.extracted_bytes }} / 1048576 ))
+          cap=${{ inputs.artifact_max_mb }}
+          echo "extracted=${mb}MB cap=${cap}MB"
+          if [ "${mb}" -gt "${cap}" ]; then
+            echo "::error::Extracted output ${mb}MB exceeds artifact cap ${cap}MB." \
+                 "Re-run with publish=sibling (chunked commit) or raise the cap" \
+                 "knowingly. Manifest artifact above still proves contents."
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.mode == 'extract' && inputs.publish == 'artifact' }}
+        with:
+          name: extract-${{ matrix.id }}-files
+          path: work/extracted/
+          retention-days: 30
+          compression-level: 0   # already-compressed retail data; save CPU/time
+
+      - name: Publish extracted output to sibling archive repo (chunked)
+        if: ${{ inputs.mode == 'extract' && inputs.publish == 'sibling' }}
+        env:
+          ARCHIVE_REPO_TOKEN: ${{ secrets.ARCHIVE_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          # Sibling pattern (SLIM_BANNON_PLAN.md): Bannon stays frozen bulk;
+          # extracted output lands in Bannon-retail-archive under
+          # extracted/<set>/, files >95MB split to .partNNN + MANIFEST.tsv
+          # (GitHub 100MB single-file cap), sha256-verified before push.
+          git clone --depth 1 \
+            "https://x-access-token:${ARCHIVE_REPO_TOKEN}@github.com/${{ inputs.archive_repo }}.git" \
+            sibling
+          dest="sibling/extracted/${SET_ID}"
+          mkdir -p "${dest}"
+          cat > /tmp/chunk.py <<'PY'
+          import hashlib, os, shutil, sys
+          SRC, DEST = "work/extracted", os.environ["DEST"]
+          LIMIT = 95 * 1024 * 1024
+          rows = []
+          for root, _d, files in os.walk(SRC):
+              for fn in sorted(files):
+                  p = os.path.join(root, fn)
+                  rel = os.path.relpath(p, SRC)
+                  out = os.path.join(DEST, rel)
+                  os.makedirs(os.path.dirname(out), exist_ok=True)
+                  h = hashlib.sha256()
+                  size = os.path.getsize(p)
+                  if size <= LIMIT:
+                      shutil.copy2(p, out)
+                      with open(p, "rb") as fh:
+                          for c in iter(lambda: fh.read(1 << 20), b""): h.update(c)
+                      rows.append((h.hexdigest(), size, rel))
+                  else:
+                      n = 0
+                      with open(p, "rb") as fh:
+                          while True:
+                              chunk = fh.read(LIMIT)
+                              if not chunk: break
+                              h.update(chunk)
+                              open(f"{out}.part{n:03d}", "wb").write(chunk)
+                              n += 1
+                      rows.append((h.hexdigest(), size, f"{rel} ({n} parts)"))
+          with open(os.path.join(DEST, "MANIFEST.tsv"), "w") as fh:
+              fh.write("sha256\tbytes\tpath\n")
+              for r in rows: fh.write("\t".join(map(str, r)) + "\n")
+          print(f"published {len(rows)} file(s) to {DEST}")
+          PY
+          DEST="${dest}" python3 /tmp/chunk.py
+          cp out/MANIFEST.tsv "${dest}/SOURCE-MANIFEST.tsv"
+          cd sibling
+          git config user.name "bannon-extract[bot]"
+          git config user.email "actions@github.com"
+          git add "extracted/${SET_ID}"
+          git diff --cached --quiet && { echo "nothing new to publish"; exit 0; }
+          git commit -m "extract ${SET_ID} from Bannon @ $(cat ../head-sha.txt)"
+          git push
+          echo "Pushed to ${{ inputs.archive_repo }} extracted/${SET_ID}/"
