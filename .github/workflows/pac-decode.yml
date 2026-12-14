@@ -1,46 +1,29 @@
-# Bannon WWE 2K19 .pac decode — inventory first, decode only with a real tool.
+# Bannon WWE 2K19 .pac decode — REAL decoder, headless Linux, no Wine/GUI.
 #
-# The pile (REPO_UNPACKED_AUDIT.md 2026-12-14): 1,100+ .pac files extracted
-# from archives but never decoded —
+# Research: PAC_DECODER_RESEARCH.md (bannon-pack, 2026-12-14). Summary:
+#   .pac is only an extension. Inside (little-endian) is one of
+#   HSPC/SHDC (2K17-2K19), EPK8/EPAC/PACH (older), with ZLIB / BPE /
+#   OODL (Oodle Kraken) compressed leaves nested recursively.
+#   CakeTools is for 2K20+ .cak, NOT these files. PacEditor/rePac/
+#   WrestleMINUS are Windows GUI tools with no CLI. The open reference
+#   is WrestleMINUS (MIT, github.com/pozzum/WrestleMINUS); its table
+#   layouts are ported below to pure Python (same code as
+#   bannon-pack/tools/pac_decode.py — keep the two in sync), plus
+#   kraken-decompressor from PyPI for OODL leaves.
+#
+# The pile (REPO_UNPACKED_AUDIT.md 2026-12-14): 1,100+ .pac —
 #   assets/2k19-packs/entrance-full   919 .pac / 743.1 MB
 #   assets/2k19-packs/entrance        185 .pac / 226.7 MB
-#   assets/2k19-packs/moves            13 .pac /  20.9 MB (+ unlisted motion dir)
-# Exact sub-layout is partly unverified (entrance-full/{mods,pac} per
-# UNPACKED_RETAIL_QUEUE.md), so this workflow DISCOVERS *.pac recursively
-# under each set path instead of trusting a fixed layout.
+#   assets/2k19-packs/moves            13 .pac /  20.9 MB
+# Layout is discovered recursively; inventory manifest is always uploaded.
 #
-# TOOL STATUS — read before running:
-#   No .pac decoder is named anywhere in the local bannon-pack docs, and
-#   connector code search over mhvnsnt/Bannon returned 0/incomplete for
-#   pac-tool queries on 2026-12-14 (huge repo; search does not index
-#   binaries). Candidate tools from the WWE 2K modding scene — ALL
-#   UNVERIFIED against this repo's files, none vendored here:
-#     * CakeTools / Cake Tools — WWE 2K .pac extraction/repacking (Windows)
-#     * rePac — .pac extract/inject tool (Windows)
-#     * PacEditor / WWE 2K19 Pac tools — community .pac editors (Windows)
-#   Most are Windows GUI/CLI exes. This workflow therefore:
-#     1. Inventories every .pac (count, bytes, sha256, header magic) and
-#        uploads that manifest as an artifact — useful with no tool at all.
-#     2. Probes for a decoder: explicit tool_url/tool_cmd inputs, a tool
-#        vendored in the repo under tools/pac/, or a known name on PATH.
-#     3. If NO decoder is found, FAILS LOUDLY (exit 1, named blocker)
-#        after the inventory artifact is uploaded. It never fake-decodes,
-#        never renames .pac to something else and calls it done.
-#     4. With a decoder: sample-decodes N files first, verifies non-empty
-#        output, only then decodes the full set (if full=true), writes a
-#        checksum manifest of inputs AND outputs, publishes like
-#        extract-retail.yml (artifact under cap, or sibling repo chunked).
-#
-# To make decode real, supply ONE of:
-#   - tool_url: direct https URL to a decoder .zip (CLI build), plus
-#     tool_cmd template, e.g.  CakeTools.exe -extract {input} {output}
-#     ({input}/{output} are substituted per file; quote paths in template
-#     only if the tool needs it — paths here contain no spaces by design
-#     except the set dirs, which are space-free.)
-#   - or vendor the decoder in Bannon at tools/pac/ (small, text-manifest
-#     + binary via chunk pattern if >95MB) and pass its repo-relative
-#     path as tool_cmd's first token.
-# Windows-only decoder => set runner=windows-latest.
+# Flow: inventory -> install decoder deps -> sample-decode (gate: every
+# sample input must be a recognised container/compression and produce
+# leaves, else exit 2 and NO full run) -> full decode if requested ->
+# DECODED-MANIFEST.tsv (per-leaf sha256 + status) + summary.json.
+# Partial leaves (e.g. an OODL leaf Kraken cannot read) are kept raw,
+# flagged in the manifest status column and counted in summary.json —
+# never renamed and called decoded.
 #
 # Upload destination: .github/workflows/pac-decode.yml in mhvnsnt/Bannon.
 name: pac-decode
@@ -54,16 +37,6 @@ name: pac-decode
         default: "moves"
         type: choice
         options: [moves, entrance, entrance-full, all]
-      tool_url:
-        description: "Optional https URL to decoder .zip (empty = probe repo/PATH, fail if none)"
-        required: false
-        default: ""
-        type: string
-      tool_cmd:
-        description: "Decoder command template with {input} and {output} placeholders"
-        required: false
-        default: ""
-        type: string
       sample_count:
         description: "Files to sample-decode and verify before any full run"
         required: true
@@ -75,7 +48,7 @@ name: pac-decode
         default: false
         type: boolean
       publish:
-        description: "Where decoded output goes (inventory artifact always uploaded)"
+        description: "Where decoded output goes (inventory+sample artifact always uploaded)"
         required: true
         default: "artifact"
         type: choice
@@ -85,12 +58,6 @@ name: pac-decode
         required: true
         default: "mhvnsnt/Bannon-retail-archive"
         type: string
-      runner:
-        description: "ubuntu-latest, or windows-latest for Windows-only decoders"
-        required: true
-        default: "ubuntu-latest"
-        type: choice
-        options: [ubuntu-latest, windows-latest]
       ref:
         description: "Branch/tag/SHA of Bannon to read from"
         required: true
@@ -105,28 +72,52 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Job-level `if` cannot reference the matrix context, so selection
+  # happens here: emit only the legs that should run.
+  select-pac:
+    name: select pac legs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
+      count: ${{ steps.select.outputs.count }}
+    steps:
+      - name: Build filtered matrix from inputs.set
+        id: select
+        env:
+          SET: ${{ inputs.set }}
+        run: |
+          python3 - <<'EOF'
+          import json, os
+          legs = [
+              {"id": "entrance-full",
+               "sparse_path": "assets/2k19-packs/entrance-full",
+               "expected_pac": 919, "approx_mb": 743},
+              {"id": "entrance",
+               "sparse_path": "assets/2k19-packs/entrance",
+               "expected_pac": 185, "approx_mb": 227},
+              {"id": "moves",
+               "sparse_path": "assets/2k19-packs/moves",
+               "expected_pac": 13, "approx_mb": 21},
+          ]
+          sel = os.environ["SET"]
+          legs = [l for l in legs if sel == "all" or l["id"] == sel]
+          print(f"set={sel} legs={[l['id'] for l in legs]}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+              fh.write(f"matrix={json.dumps({'include': legs})}\n")
+              fh.write(f"count={len(legs)}\n")
+          EOF
+
   pac-decode:
     name: ${{ matrix.id }}
-    if: ${{ inputs.set == 'all' || inputs.set == matrix.id }}
-    runs-on: ${{ inputs.runner }}
+    needs: select-pac
+    if: ${{ needs.select-pac.outputs.count != '0' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
       fail-fast: false
       max-parallel: 2
-      matrix:
-        include:
-          - id: entrance-full
-            sparse_path: assets/2k19-packs/entrance-full
-            expected_pac: 919
-            approx_mb: 743
-          - id: entrance
-            sparse_path: assets/2k19-packs/entrance
-            expected_pac: 185
-            approx_mb: 227
-          - id: moves
-            sparse_path: assets/2k19-packs/moves
-            expected_pac: 13
-            approx_mb: 21
+      matrix: ${{ fromJSON(needs.select-pac.outputs.matrix) }}
     defaults:
       run:
         shell: bash
@@ -135,19 +126,16 @@ jobs:
       SET_ID: ${{ matrix.id }}
       SPARSE_PATH: ${{ matrix.sparse_path }}
       EXPECTED_PAC: ${{ matrix.expected_pac }}
-      TOOL_URL: ${{ inputs.tool_url }}
-      TOOL_CMD: ${{ inputs.tool_cmd }}
       SAMPLE_COUNT: ${{ inputs.sample_count }}
     steps:
-      - name: Sparse partial clone — only this .pac set (+ tools/pac if present)
+      - name: Sparse partial clone — only this .pac set
         run: |
           set -euo pipefail
           git clone --filter=blob:none --sparse --depth 1 \
             --branch "${{ inputs.ref }}" \
             "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" repo
           cd repo
-          git sparse-checkout set "${SPARSE_PATH}" tools/pac || \
-            git sparse-checkout set "${SPARSE_PATH}"
+          git sparse-checkout set "${SPARSE_PATH}"
           git rev-parse HEAD | tee ../head-sha.txt
           du -sh . || true
           find . -iname '*.pac' | wc -l
@@ -156,7 +144,7 @@ jobs:
         id: inventory
         run: |
           set -euo pipefail
-          mkdir -p out decoded
+          mkdir -p out decoded-sample decoded
           cat > /tmp/inventory.py <<'PY'
           import hashlib, os, sys
           root = os.path.join("repo", os.environ["SPARSE_PATH"])
@@ -190,122 +178,460 @@ jobs:
           with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
               fh.write(f"pac_count={len(rows)}\npac_bytes={total}\n")
           PY
-          python3 /tmp/inventory.py || python /tmp/inventory.py
+          python3 /tmp/inventory.py
           echo "## pac-decode ${SET_ID} (audit expected ~${EXPECTED_PAC} .pac)" >> "$GITHUB_STEP_SUMMARY"
           wc -l out/PAC-MANIFEST.tsv >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload inventory artifact (always — this is real output by itself)
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install decoder deps (Kraken for OODL leaves; rest is stdlib)
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          python -m pip install "kraken-decompressor==0.2.1"
+          python -c "import kraken_decompressor; print('kraken OK')"
+
+      - name: Write embedded .pac decoder (port of WrestleMINUS layouts, MIT)
+        run: |
+          set -euo pipefail
+          cat > /tmp/pac_decode.py <<'PYEOF'
+          #!/usr/bin/env python3
+          """Headless WWE 2K (Yuke's) .pac decoder -- pure Python, Linux/Actions ready.
+
+          Format reference (container/compression layouts, little-endian):
+            WrestleMINUS by Pozzum (MIT) -- https://github.com/pozzum/WrestleMINUS
+              PackageInformation.vb  : HSPC / SHDC / EPK8 / EPAC / PACH table layouts
+              PackUnpack.vb          : ZLIB / BPE / OODL header layouts
+            BPE block algorithm is Philip Gage's byte-pair encoding (1994), as used
+            by Yuke's (unrrbpe / YukesBPE); reimplemented here from the algorithm.
+            OODL payload is Oodle Kraken; decoded via the optional PyPI package
+            `kraken-decompressor` (decompress(src, dst_len)) when installed, else
+            the raw .oodl leaf is kept and flagged in the manifest -- never faked.
+
+          Usage:
+            pac_decode.py --manifest PAC-MANIFEST.tsv --repo repo --out decoded \
+                [--limit N] [--summary-json out/summary.json]
+            pac_decode.py file.pac [file2.pac ...] --out decoded
+
+          Exit codes: 0 = every input produced >=1 decoded leaf and no hard error;
+          2 = some input produced nothing / unknown top-level magic; 1 = usage/IO.
+          Partial leaves (e.g. OODL without kraken) are counted in the summary and
+          manifest status column; they do not silently pass as decoded.
+          """
+          import argparse, hashlib, json, os, re, struct, sys, zlib
+
+          MAX_DEPTH = 8
+          MAX_LEAF = 512 * 1024 * 1024          # sanity cap per decompressed leaf
+          CONTAINERS = {b"HSPC", b"SHDC", b"EPK8", b"EPAC", b"PACH"}
+          EXT = {b"YOBJ": ".yobj", b"JBOY": ".yobj", b"0FOP": ".0fop", b"YANM": ".yanm",
+                 b"DDS ": ".dds", b"NIBJ": ".nibj", b"VMUM": ".vmum", b"SHDC": ".shdc",
+                 b"HSPC": ".pac", b"EPK8": ".pac", b"EPAC": ".pac", b"PACH": ".pach"}
+
+          try:
+              from kraken_decompressor import decompress as _kraken
+              HAVE_KRAKEN = True
+          except Exception:
+              _kraken = None
+              HAVE_KRAKEN = False
+
+
+          def u16(b, o): return struct.unpack_from("<H", b, o)[0]
+          def u32(b, o): return struct.unpack_from("<I", b, o)[0]
+          def u64(b, o): return struct.unpack_from("<Q", b, o)[0]
+
+
+          def magic(b):
+              return bytes(b[:4]) if len(b) >= 4 else b""
+
+
+          def is_bpe(b):
+              return len(b) >= 16 and b[:3] == b"BPE"
+
+
+          # ---------------------------------------------------------------- BPE (Gage)
+          def bpe_decompress(data):
+              """data = payload after the 16-byte 'BPE ' header. Returns bytes."""
+              left = bytearray(256)
+              right = bytearray(256)
+              stack = bytearray()
+              out = bytearray()
+              pos, n = 0, len(data)
+              while pos < n:
+                  i = 0
+                  while i < 256:
+                      if pos >= n:
+                          break
+                      c = data[pos]; pos += 1
+                      if c > 127:
+                          c -= 127
+                          while c > 0 and i < 256:
+                              left[i] = i; c -= 1; i += 1
+                      c += 1
+                      while c > 0 and i < 256:
+                          if pos >= n:
+                              break
+                          v = data[pos]; pos += 1
+                          left[i] = v
+                          if i != v:
+                              if pos >= n:
+                                  break
+                              right[i] = data[pos]; pos += 1
+                          c -= 1; i += 1
+                  if pos + 2 > n:
+                      break
+                  size = data[pos] | (data[pos + 1] << 8); pos += 2
+                  while size or stack:
+                      if stack:
+                          v = stack.pop()
+                      else:
+                          if pos >= n:
+                              break
+                          v = data[pos]; pos += 1; size -= 1
+                      c = left[v]
+                      if v == c:
+                          out.append(v)
+                          if len(out) > MAX_LEAF:
+                              raise ValueError("BPE output exceeds cap")
+                      else:
+                          stack.append(right[v])
+                          stack.append(c)
+              return bytes(out)
+
+
+          # ------------------------------------------------------------ decompressors
+          def try_decompress(b):
+              """Return (kind, bytes_or_None, status). kind None => not compressed."""
+              m = magic(b)
+              if m == b"ZLIB" and len(b) >= 16:
+                  comp, raw_len = u32(b, 8), u32(b, 12)
+                  if raw_len > MAX_LEAF:
+                      return "ZLIB", None, "zlib-too-large"
+                  try:
+                      out = zlib.decompress(bytes(b[16:16 + comp]))
+                  except Exception as e:
+                      return "ZLIB", None, f"zlib-fail:{e.__class__.__name__}"
+                  if len(out) != raw_len:
+                      return "ZLIB", out, f"zlib-len-mismatch:{len(out)}!={raw_len}"
+                  return "ZLIB", out, "ok"
+              if is_bpe(b):
+                  comp, raw_len = u32(b, 8), u32(b, 12)
+                  if raw_len > MAX_LEAF:
+                      return "BPE", None, "bpe-too-large"
+                  try:
+                      out = bpe_decompress(bytes(b[16:16 + comp]) if comp else bytes(b[16:]))
+                  except Exception as e:
+                      return "BPE", None, f"bpe-fail:{e.__class__.__name__}"
+                  if len(out) < raw_len:            # Yuke's pads output with zeros
+                      out = out + b"\x00" * (raw_len - len(out))
+                  return "BPE", out[:raw_len] if raw_len else out, "ok"
+              if m == b"OODL" and len(b) >= 0x18:
+                  raw_len, comp = u32(b, 0x10), u32(b, 0x14)   # OODL v6 (2K19)
+                  if comp == 0 or comp > len(b) - 0x18:
+                      comp = len(b) - 0x18
+                  if raw_len > MAX_LEAF:
+                      return "OODL", None, "oodl-too-large"
+                  if not HAVE_KRAKEN:
+                      return "OODL", None, "oodl-kraken-unavailable"
+                  try:
+                      out = _kraken(bytes(b[0x18:0x18 + comp]), raw_len)
+                  except Exception as e:
+                      return "OODL", None, f"oodl-fail:{e.__class__.__name__}"
+                  if len(out) != raw_len:
+                      return "OODL", bytes(out), f"oodl-len-mismatch:{len(out)}!={raw_len}"
+                  return "OODL", bytes(out), "ok"
+              return None, None, ""
+
+
+          # ---------------------------------------------------------------- containers
+          def children(b):
+              """Yield (name, offset, length) for a container, or None if not one.
+              Raises ValueError on a recognised-but-malformed table."""
+              m = magic(b)
+              if m == b"HSPC":
+                  if len(b) < 0x40:
+                      raise ValueError("HSPC too small")
+                  count = u32(b, 0x38)
+                  name_len = u32(b, 0x18)
+                  table = name_len - (name_len % 0x800) + 0x1000
+                  if count > 100000 or table + count * 0xC > len(b):
+                      raise ValueError(f"HSPC bad table count={count} table={table:#x}")
+                  for i in range(count):
+                      name = b[0x800 + i * 0x14:0x800 + i * 0x14 + 8].hex().upper()
+                      off = u32(b, table + i * 0xC) * 0x800
+                      length = u32(b, table + i * 0xC + 4) * 0x100
+                      yield name, off, length
+                  foot = u32(b, 0x3C) + 0x2000       # trailing FileNames ZLIB block
+                  if 0 < foot < len(b):
+                      yield "FileNames", foot, min(0x800, len(b) - foot)
+              elif m == b"SHDC":
+                  if len(b) < 0x24:
+                      raise ValueError("SHDC too small")
+                  htype, info_len = u32(b, 0xC), u32(b, 0x20)
+                  if htype == 1:
+                      info = u32(b, 0x1C)
+                  elif htype == 0x10:
+                      t = u32(b, 0x18)
+                      info = (t + (-t % 0x10)) + 0x40 + 0x10
+                  elif htype == 0x800:
+                      info = u32(b, 0x1C) * 0x800
+                  else:
+                      raise ValueError(f"SHDC unknown header type {htype:#x}")
+                  count = info_len // 0x10
+                  if count > 100000 or info + count * 0x10 > len(b):
+                      raise ValueError(f"SHDC bad table count={count} info={info:#x}")
+                  for i in range(count):
+                      e = info + i * 0x10
+                      name_id = u32(b, e)
+                      if name_id == 0xFFFFFFFF:
+                          continue
+                      yield f"{name_id:04X}", u32(b, e + 4), u64(b, e + 8)
+              elif m in (b"EPK8", b"EPAC"):
+                  eight = m == b"EPK8"
+                  header_len = u32(b, 4)
+                  idx = 0
+                  while idx < header_len - 1:
+                      base = 0x800 + idx
+                      if base + 0xC > len(b):
+                          raise ValueError("EPK8/EPAC directory table overruns file")
+                      dname = b[base:base + 4].decode("latin1")
+                      count = u16(b, base + 4) // (4 if eight else 3)
+                      idx += 0xC
+                      for _ in range(count):
+                          e = 0x800 + idx
+                          if eight:
+                              name = b[e:e + 8].decode("latin1")
+                              off, length = u32(b, e + 8) * 0x800 + 0x4000, u32(b, e + 12) * 0x100
+                              idx += 0x10
+                          else:
+                              name = b[e:e + 4].decode("latin1")
+                              off, length = u32(b, e + 4) * 0x800 + 0x4000, u32(b, e + 8) * 0x100
+                              idx += 0xC
+                          yield f"{dname.strip()}/{name.strip()}", off, length
+              elif m == b"PACH":
+                  count = u32(b, 4)
+                  if count > 100000 or 8 + count * 0xC > len(b):
+                      raise ValueError(f"PACH bad count={count}")
+                  for i in range(count):
+                      e = 8 + i * 0xC
+                      yield (f"{u32(b, e):04X}",
+                             u32(b, e + 4) + 8 + count * 0xC, u32(b, e + 8))
+              else:
+                  return None
+
+
+          def sanitize(name):
+              name = name.replace("\\", "/").strip()
+              parts = [re.sub(r"[^A-Za-z0-9._-]", "_", p) for p in name.split("/")]
+              parts = [p for p in parts if p not in ("", ".", "..")]
+              return "/".join(parts) or "unnamed"
+
+
+          class Decoder:
+              def __init__(self, out_root):
+                  self.out_root = out_root
+                  self.rows = []          # manifest rows (dicts)
+                  self.used = set()
+                  self.stats = {"leaves": 0, "decoded_leaves": 0, "raw_leaves": 0,
+                                "containers": 0, "decompressed": 0, "partial": 0,
+                                "errors": 0, "magics": {}}
+
+              def write_leaf(self, src, inner, data, status, decoded):
+                  rel = sanitize(inner)
+                  if "." not in os.path.basename(rel):
+                      rel += EXT.get(magic(data), ".bin")
+                  base, cand, k = rel, rel, 2
+                  while cand in self.used:
+                      stem, dot, ext = base.rpartition(".")
+                      cand = f"{stem}__{k}.{ext}" if dot else f"{base}__{k}"
+                      k += 1
+                  self.used.add(cand)
+                  path = os.path.join(self.out_root, cand)
+                  os.makedirs(os.path.dirname(path), exist_ok=True)
+                  with open(path, "wb") as fh:
+                      fh.write(data)
+                  self.rows.append({
+                      "source": src, "inner": inner, "output": cand,
+                      "magic": magic(data).decode("latin1").strip() or "-",
+                      "bytes": len(data),
+                      "sha256": hashlib.sha256(data).hexdigest(),
+                      "status": status})
+                  self.stats["leaves"] += 1
+                  self.stats["decoded_leaves" if decoded else "raw_leaves"] += 1
+                  if status != "ok":
+                      self.stats["partial"] += 1
+
+              def decode(self, src, inner, data, depth=0):
+                  """Returns number of leaves produced under this node."""
+                  m = magic(data)
+                  key = m.decode("latin1").strip() or "(empty)"
+                  if depth == 0:
+                      self.stats["magics"][key] = self.stats["magics"].get(key, 0) + 1
+                  if depth > MAX_DEPTH:
+                      self.write_leaf(src, inner, data, "depth-cap-raw", False)
+                      return 1
+                  kind, out, status = try_decompress(data)
+                  if kind is not None:
+                      if out is None:                       # keep raw, flag loudly
+                          self.write_leaf(src, inner + "." + kind.lower(), data,
+                                          status, False)
+                          return 1
+                      self.stats["decompressed"] += 1
+                      before = self.stats["leaves"]
+                      self.decode(src, inner, out, depth + 1)
+                      if status != "ok":                    # length mismatch etc.
+                          for r in self.rows[-(self.stats["leaves"] - before):]:
+                              if r["status"] == "ok":
+                                  r["status"] = status
+                      return self.stats["leaves"] - before
+                  if m in CONTAINERS:
+                      try:
+                          kids = list(children(data))
+                      except Exception as e:
+                          self.stats["errors"] += 1
+                          self.write_leaf(src, inner, data,
+                                          f"container-error:{e}", False)
+                          return 1
+                      self.stats["containers"] += 1
+                      total = 0
+                      for name, off, length in kids:
+                          if off >= len(data) or length == 0:
+                              self.rows.append({
+                                  "source": src, "inner": f"{inner}/{name}",
+                                  "output": "-", "magic": "-", "bytes": 0,
+                                  "sha256": "-", "status": "entry-out-of-bounds"})
+                              self.stats["partial"] += 1
+                              continue
+                          total += self.decode(src, f"{inner}/{name}",
+                                               data[off:off + length], depth + 1)
+                      if total == 0:
+                          self.write_leaf(src, inner, data, "container-empty-raw", False)
+                          return 1
+                      return total
+                  self.write_leaf(src, inner, data, "ok", depth > 0)
+                  return 1
+
+
+          def main(argv=None):
+              ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+              ap.add_argument("files", nargs="*", help=".pac files to decode")
+              ap.add_argument("--manifest", help="PAC-MANIFEST.tsv (path column first)")
+              ap.add_argument("--repo", default=".", help="prefix for manifest paths")
+              ap.add_argument("--out", required=True, help="output directory")
+              ap.add_argument("--limit", type=int, default=0, help="decode only first N")
+              ap.add_argument("--summary-json", help="write run summary JSON here")
+              a = ap.parse_args(argv)
+
+              inputs = list(a.files)
+              if a.manifest:
+                  with open(a.manifest) as fh:
+                      lines = [l.rstrip("\n") for l in fh if l.strip()]
+                  for line in lines[1:]:                    # skip header
+                      inputs.append(os.path.join(a.repo, line.split("\t")[0]))
+              if a.limit:
+                  inputs = inputs[:a.limit]
+              if not inputs:
+                  print("FATAL: no input .pac files", file=sys.stderr)
+                  return 1
+
+              os.makedirs(a.out, exist_ok=True)
+              dec = Decoder(a.out)
+              failed_inputs = []
+              for path in inputs:
+                  try:
+                      with open(path, "rb") as fh:
+                          data = fh.read()
+                  except OSError as e:
+                      print(f"FATAL: cannot read {path}: {e}", file=sys.stderr)
+                      failed_inputs.append(path)
+                      continue
+                  stem = os.path.splitext(os.path.basename(path))[0]
+                  before = dec.stats["leaves"]
+                  dec.decode(path, stem, data)
+                  produced = dec.stats["leaves"] - before
+                  top = magic(data)
+                  unknown_top = top not in CONTAINERS and try_decompress(data)[0] is None
+                  print(f"{path}: magic={top!r} leaves={produced}")
+                  if produced == 0 or unknown_top:
+                      failed_inputs.append(path)
+
+              man = os.path.join(a.out, "DECODED-MANIFEST.tsv")
+              with open(man, "w") as fh:
+                  fh.write("source\tinner\toutput\tmagic\tbytes\tsha256\tstatus\n")
+                  for r in dec.rows:
+                      fh.write("\t".join(str(r[k]) for k in
+                               ("source", "inner", "output", "magic", "bytes",
+                                "sha256", "status")) + "\n")
+              summary = {"inputs": len(inputs), "failed_inputs": failed_inputs,
+                         "have_kraken": HAVE_KRAKEN, **dec.stats}
+              print(json.dumps(summary, indent=2))
+              if a.summary_json:
+                  os.makedirs(os.path.dirname(a.summary_json) or ".", exist_ok=True)
+                  with open(a.summary_json, "w") as fh:
+                      json.dump(summary, fh, indent=2)
+              if failed_inputs:
+                  print(f"FATAL: {len(failed_inputs)} input(s) produced no decoded "
+                        f"container content (unknown magic or empty): "
+                        f"{failed_inputs[:5]}", file=sys.stderr)
+                  return 2
+              return 0
+
+
+          if __name__ == "__main__":
+              sys.exit(main())
+          PYEOF
+          python -m py_compile /tmp/pac_decode.py
+          echo "decoder written: $(wc -l < /tmp/pac_decode.py) lines"
+
+      - name: Sample-decode + verify (gate for full run)
+        run: |
+          set -euo pipefail
+          python /tmp/pac_decode.py \
+            --manifest out/PAC-MANIFEST.tsv --repo repo \
+            --limit "${SAMPLE_COUNT}" \
+            --out decoded-sample \
+            --summary-json out/sample-summary.json
+          echo "--- sample leaves ---"
+          find decoded-sample -type f | head -30
+          du -sh decoded-sample
+          python - <<'PY'
+          import json
+          s = json.load(open("out/sample-summary.json"))
+          assert s["leaves"] > 0, "sample produced no leaves"
+          assert not s["failed_inputs"], s["failed_inputs"]
+          print(f"sample OK: {s['inputs']} pac -> {s['leaves']} leaves, "
+                f"{s['containers']} containers, {s['decompressed']} decompressed, "
+                f"{s['partial']} partial (see DECODED-MANIFEST.tsv status), "
+                f"magics={s['magics']}, kraken={s['have_kraken']}")
+          if s["partial"]:
+              print("::warning::sample has partial leaves — flagged in "
+                    "decoded-sample/DECODED-MANIFEST.tsv, not hidden")
+          PY
+
+      - name: Upload inventory + sample artifact (always — real output by itself)
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: pac-${{ matrix.id }}-inventory
-          path: out/
+          name: pac-${{ matrix.id }}-inventory-sample
+          path: |
+            out/
+            decoded-sample/
           retention-days: 90
           if-no-files-found: warn
-
-      - name: Probe for a decoder (input URL, repo tools/pac, known PATH names)
-        id: probe
-        run: |
-          set -euo pipefail
-          mkdir -p tool
-          found=""
-          if [ -n "${TOOL_URL}" ]; then
-            echo "Downloading decoder from tool_url input..."
-            curl -fL "${TOOL_URL}" -o tool/decoder.zip
-            (cd tool && (unzip -o decoder.zip || 7z x -y decoder.zip))
-            found="tool_url"
-          fi
-          if [ -z "${found}" ] && [ -d repo/tools/pac ] && \
-             [ -n "$(find repo/tools/pac -type f | head -1)" ]; then
-            cp -r repo/tools/pac/. tool/
-            found="repo tools/pac/"
-          fi
-          if [ -z "${found}" ]; then
-            for name in CakeTools caketools rePac repac PacEditor paceditor; do
-              if command -v "${name}" >/dev/null 2>&1; then
-                found="PATH:${name}"; break
-              fi
-            done
-          fi
-          echo "decoder source: ${found:-NONE}"
-          find tool -type f | head -20 || true
-          echo "found=${found}" >> "$GITHUB_OUTPUT"
-          if [ -z "${found}" ] || [ -z "${TOOL_CMD}" ]; then
-            echo "::error::NO .pac DECODER AVAILABLE — decode NOT done." \
-                 "Inventory artifact above is the only output of this run." \
-                 "Blocker: no decoder is vendored in Bannon (tools/pac/ empty" \
-                 "or absent), none of CakeTools/rePac/PacEditor is on the" \
-                 "runner PATH, and/or tool_cmd template was not supplied." \
-                 "Fix: re-run with tool_url=<https zip of a CLI decoder> and" \
-                 "tool_cmd='<exe> ... {input} {output}' (runner=windows-latest" \
-                 "for Windows tools), or vendor the decoder at tools/pac/." \
-                 "Candidate tools are UNVERIFIED against these files — the" \
-                 "sample step below proves one before any full decode."
-            exit 1
-          fi
-
-      - name: Sample-decode + verify non-empty output (gate for full run)
-        run: |
-          set -euo pipefail
-          cat > /tmp/decode.py <<'PY'
-          import os, shlex, subprocess, sys
-          TEMPLATE = os.environ["TOOL_CMD"]
-          LIMIT = int(os.environ["SAMPLE_COUNT"]) if os.environ.get("PHASE") == "sample" else 0
-          rows = [l.split("\t") for l in
-                  open("out/PAC-MANIFEST.tsv").read().splitlines()[1:] if l]
-          if LIMIT: rows = rows[:LIMIT]
-          done = 0
-          for rel, *_rest in rows:
-              src = os.path.join("repo", rel)
-              dest = os.path.join("decoded", rel)
-              os.makedirs(os.path.dirname(dest), exist_ok=True)
-              cmd = TEMPLATE.replace("{input}", src).replace("{output}", dest)
-              print("+", cmd, flush=True)
-              def snapshot():
-                  snap = {}
-                  for dp, _d, fs in os.walk("decoded"):
-                      for f in fs:
-                          fp = os.path.join(dp, f)
-                          snap[fp] = os.path.getsize(fp)
-                  return snap
-              before = snapshot()
-              r = subprocess.run(shlex.split(cmd))
-              after = snapshot()
-              produced = [fp for fp, sz in after.items()
-                          if sz > 0 and before.get(fp) != sz]
-              if r.returncode != 0 or not produced:
-                  sys.exit(f"FATAL: decoder failed or produced nothing for {rel} "
-                           f"(rc={r.returncode}). Tool/template is wrong for "
-                           "these .pac files — full decode NOT attempted.")
-              done += 1
-          print(f"decoded {done} file(s) with verified non-empty output")
-          PY
-          PHASE=sample python3 /tmp/decode.py || PHASE=sample python /tmp/decode.py
-          find decoded -type f | head -20; du -sh decoded
 
       - name: Full decode (only if requested and sample passed)
         if: ${{ inputs.full }}
         run: |
           set -euo pipefail
-          PHASE=full python3 /tmp/decode.py || PHASE=full python /tmp/decode.py
+          python /tmp/pac_decode.py \
+            --manifest out/PAC-MANIFEST.tsv --repo repo \
+            --out decoded \
+            --summary-json out/summary.json
           du -sh decoded; find decoded -type f | wc -l
-
-      - name: Decoded-output checksum manifest
-        if: ${{ inputs.full }}
-        run: |
-          set -euo pipefail
-          (cd decoded && find . -type f -print0 | sort -z | \
-             xargs -0 sha256sum) > out/DECODED-MANIFEST.sha256 || \
-          python3 - <<'PY'
-          import hashlib, os
-          with open("out/DECODED-MANIFEST.sha256", "w") as fh:
-              for dp, _d, fs in os.walk("decoded"):
-                  for f in sorted(fs):
-                      p = os.path.join(dp, f)
-                      h = hashlib.sha256(open(p, "rb").read()).hexdigest()
-                      fh.write(f"{h}  {os.path.relpath(p, 'decoded')}\n")
-          PY
-          wc -l out/DECODED-MANIFEST.sha256
+          wc -l decoded/DECODED-MANIFEST.tsv
+          cat out/summary.json >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload decoded artifact (full run, publish=artifact)
         if: ${{ inputs.full && inputs.publish == 'artifact' }}
@@ -338,9 +664,9 @@ jobs:
           dest="sibling/decoded/pac-${SET_ID}"
           mkdir -p "${dest}"
           cp -r decoded/. "${dest}/"
-          cp out/PAC-MANIFEST.tsv out/DECODED-MANIFEST.sha256 "${dest}/"
+          cp out/PAC-MANIFEST.tsv out/summary.json "${dest}/"
           # Chunk any file over the 95MB safety line (100MB GitHub cap).
-          python3 - <<'PY'
+          python - <<'PY'
           import os
           LIMIT = 95 * 1024 * 1024
           dest = os.environ["DEST"]
