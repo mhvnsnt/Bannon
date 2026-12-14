@@ -1,0 +1,242 @@
+# Bannon census — true file counts + true sizes, no bulk download.
+#
+# WHY NOT a plain checkout + `git ls-tree -r -l`:
+#   Bannon is 101.58 GB verified (2026-12-12), boss figure 150-160 GB
+#   unverified. A standard GitHub runner has ~14 GB free disk, so a full
+#   checkout cannot work, and `git ls-tree -l` on a blob:none partial clone
+#   lazy-fetches every missing blob just to learn its size — i.e. it would
+#   try to download the whole repo. This workflow therefore splits the job:
+#     * COUNTS / PATHS: blob:none partial clone + `git ls-tree -r` (trees
+#       only, no blobs fetched) — true counts past the 1,000-entry
+#       contents-API cap that blocked the 2026-12-14 audits.
+#     * SIZES: GitHub git/trees API walked subtree-by-subtree (each tree
+#       entry carries the blob size; recursion defeats the recursive-tree
+#       truncation limit). No blob content is downloaded.
+#     * REPO TOTAL: `gh api repos/<repo>` .size (KB, includes history) —
+#       settles 101.58 vs 150-160 GB.
+#   The two enumerations are cross-checked; a mismatch fails the run.
+#
+# Upload destination: .github/workflows/census.yml in mhvnsnt/Bannon.
+# Public repo => standard-runner minutes are free.
+name: census
+
+"on":
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch, tag or SHA to census"
+        required: true
+        default: "main"
+        type: string
+      commit_results:
+        description: "Commit census text files back to this repo (small text only)"
+        required: true
+        default: false
+        type: boolean
+      top_n:
+        description: "How many largest files / dirs to list in the summary"
+        required: true
+        default: "200"
+        type: string
+
+permissions:
+  contents: write   # only used when commit_results=true; otherwise read-only work
+
+concurrency:
+  group: census-${{ inputs.ref }}
+  cancel-in-progress: false
+
+jobs:
+  census:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      REF: ${{ inputs.ref }}
+      TOP_N: ${{ inputs.top_n }}
+    steps:
+      - name: Disk + tool versions (fail early, prove the runner)
+        run: |
+          set -euo pipefail
+          df -h .
+          git --version; gh --version; python3 --version
+
+      - name: Repo total size from API (includes git history)
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          gh api "repos/${REPO}" --jq \
+            '{full_name, size_kb: .size, size_gb: (.size/1048576),
+              default_branch, visibility, pushed_at}' \
+            | tee out/repo-size.json
+          echo "NOTE: .size is GitHub's repo disk usage incl. history;" \
+               "working-tree bytes are measured separately below."
+
+      - name: Partial clone (trees only, zero blobs) + git ls-tree counts
+        run: |
+          set -euo pipefail
+          # blob:none => commit+tree objects only. --no-checkout => no files.
+          git clone --filter=blob:none --no-checkout --single-branch \
+            --branch "${REF}" \
+            "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" repo \
+            || git clone --filter=blob:none --no-checkout \
+                 "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" repo
+          cd repo
+          git rev-parse HEAD | tee ../out/head-sha.txt
+          # True path census: every blob path in the tree, uncapped.
+          # Deliberately NO -l here (would lazy-fetch every blob for sizes).
+          git ls-tree -r --name-only HEAD > ../out/all-paths.txt
+          git ls-tree -r HEAD > ../out/ls-tree.txt   # mode type sha<TAB>path
+          echo "ls-tree blob count: $(wc -l < ../out/all-paths.txt)"
+          du -sh .git
+
+      - name: Sizes via git/trees API walk (subtree by subtree, no blobs)
+        run: |
+          set -euo pipefail
+          cat > /tmp/census.py <<'PY'
+          import collections, json, os, subprocess, sys
+
+          REPO = os.environ["REPO"]
+          HEAD = open("out/head-sha.txt").read().strip()
+          TOP_N = int(os.environ.get("TOP_N", "200"))
+
+          def gh_tree(sha):
+              # One tree (non-recursive). Entries carry size for blobs.
+              out = subprocess.run(
+                  ["gh", "api", f"repos/{REPO}/git/trees/{sha}"],
+                  capture_output=True, text=True)
+              if out.returncode != 0:
+                  sys.exit(f"FATAL: trees API failed for {sha}: {out.stderr[:500]}")
+              return json.loads(out.stdout)
+
+          # Resolve commit -> tree SHA explicitly (trees API wants a tree).
+          out = subprocess.run(
+              ["gh", "api", f"repos/{REPO}/commits/{HEAD}",
+               "--jq", ".commit.tree.sha"], capture_output=True, text=True)
+          if out.returncode != 0:
+              sys.exit(f"FATAL: commit lookup failed: {out.stderr[:500]}")
+          root = gh_tree(out.stdout.strip())
+          files = []            # (path, size, sha)
+          stack = [("", root["tree"])]
+          truncated = []
+          trees_walked = 1
+          while stack:
+              prefix, entries = stack.pop()
+              for e in entries:
+                  path = f"{prefix}{e['path']}"
+                  if e["type"] == "tree":
+                      sub = gh_tree(e["sha"])
+                      trees_walked += 1
+                      if sub.get("truncated"):
+                          truncated.append(path)
+                      stack.append((path + "/", sub["tree"]))
+                  elif e["type"] == "blob":
+                      files.append((path, int(e.get("size", 0)), e["sha"]))
+                  # submodule/commit entries: counted in ls-tree cross-check note
+
+          if truncated:
+              # A single tree with >100k entries truncated: sizes for that
+              # subtree are a floor, say so loudly instead of hiding it.
+              print(f"WARNING: truncated trees (sizes are a floor): {truncated}",
+                    file=sys.stderr)
+
+          files.sort(key=lambda f: -f[1])
+          total_bytes = sum(f[1] for f in files)
+
+          def agg(keyfn):
+              a = collections.defaultdict(lambda: [0, 0])
+              for p, s, _ in files:
+                  k = keyfn(p); a[k][0] += 1; a[k][1] += s
+              return sorted(a.items(), key=lambda kv: -kv[1][1])
+
+          by_top1 = agg(lambda p: p.split("/")[0])
+          by_top2 = agg(lambda p: "/".join(p.split("/")[:2]))
+          by_ext  = agg(lambda p: ("." + p.rsplit(".", 1)[-1].lower())
+                        if "." in p.rsplit("/", 1)[-1] else "(none)")
+
+          with open("out/census-files.tsv", "w") as fh:
+              fh.write("bytes\tsha\tpath\n")
+              for p, s, sha in sorted(files):
+                  fh.write(f"{s}\t{sha}\t{p}\n")
+
+          summary = {
+              "head": HEAD,
+              "trees_walked": trees_walked,
+              "truncated_trees": truncated,
+              "file_count": len(files),
+              "working_tree_bytes": total_bytes,
+              "working_tree_gb": round(total_bytes / 1e9, 3),
+              "by_top_dir": [{"dir": k, "files": v[0], "bytes": v[1]}
+                             for k, v in by_top1],
+              "by_second_level_dir": [{"dir": k, "files": v[0], "bytes": v[1]}
+                                      for k, v in by_top2[:TOP_N]],
+              "by_extension": [{"ext": k, "files": v[0], "bytes": v[1]}
+                               for k, v in by_ext[:TOP_N]],
+              "largest_files": [{"path": p, "bytes": s}
+                                for p, s, _ in files[:TOP_N]],
+          }
+          json.dump(summary, open("out/census-summary.json", "w"), indent=1)
+
+          with open("out/CENSUS.md", "w") as fh:
+              fh.write(f"# Bannon census @ {HEAD}\n\n")
+              fh.write(f"- Files (working tree): **{len(files):,}**\n")
+              fh.write(f"- Working-tree bytes: **{total_bytes:,}** "
+                       f"({total_bytes/1e9:.2f} GB decimal)\n")
+              fh.write(f"- Trees walked: {trees_walked:,}; "
+                       f"truncated: {truncated or 'none'}\n\n")
+              fh.write("## By top-level dir\n\n| Dir | Files | GB |\n|---|---:|---:|\n")
+              for k, v in by_top1:
+                  fh.write(f"| {k} | {v[0]:,} | {v[1]/1e9:.3f} |\n")
+              fh.write(f"\n## Largest {TOP_N} files\n\n| GB | Path |\n|---:|---|\n")
+              for p, s, _ in files[:TOP_N]:
+                  fh.write(f"| {s/1e9:.3f} | {p} |\n")
+          print(f"files={len(files)} bytes={total_bytes} trees={trees_walked}")
+          PY
+          python3 /tmp/census.py
+          cat out/CENSUS.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Cross-check ls-tree count vs trees-API count (fail on mismatch)
+        run: |
+          set -euo pipefail
+          ls_count=$(wc -l < out/all-paths.txt)
+          api_count=$(python3 -c "import json;print(json.load(open('out/census-summary.json'))['file_count'])")
+          echo "ls-tree=${ls_count} trees-api=${api_count}"
+          if [ "${ls_count}" != "${api_count}" ]; then
+            echo "::error::Count mismatch (submodules or truncated tree?)." \
+                 "Diff the path lists in the artifact before trusting sizes."
+            # Path-level diff for the record, then fail loudly.
+            cut -f3 out/census-files.tsv | tail -n +2 | sort > /tmp/api-paths.txt
+            sort out/all-paths.txt > /tmp/ls-paths.txt
+            diff /tmp/ls-paths.txt /tmp/api-paths.txt | head -50 || true
+            exit 1
+          fi
+
+      - name: Upload census artifact (always, even on cross-check failure)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: census-${{ inputs.ref }}
+          path: out/
+          retention-days: 90
+          if-no-files-found: error
+
+      - name: Commit census text back (only if requested; text only, no bulk)
+        if: ${{ inputs.commit_results }}
+        run: |
+          set -euo pipefail
+          # Sparse, shallow clone of just the reports dir — never the bulk.
+          git clone --filter=blob:none --sparse --depth 1 --branch "${REF}" \
+            "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" commit-repo
+          cd commit-repo
+          git sparse-checkout set reports/census
+          mkdir -p reports/census
+          cp ../out/CENSUS.md ../out/census-summary.json ../out/repo-size.json \
+             reports/census/
+          # census-files.tsv can be MBs of text; keep it in the artifact only.
+          git config user.name "bannon-census[bot]"
+          git config user.email "actions@github.com"
+          git add reports/census
+          git diff --cached --quiet && { echo "census unchanged"; exit 0; }
+          git commit -m "census: true counts/sizes @ $(cat ../out/head-sha.txt)"
+          git push origin "HEAD:${REF}"
