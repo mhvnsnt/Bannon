@@ -682,24 +682,102 @@ jobs:
                           shutil.copyfileobj(fh, out, 1 << 20)
               return os.path.getsize(dest)
 
+          def count_entries(cmd, stdout):
+              # Entries a listing tool actually showed, even if it then
+              # hit damage and exited nonzero (partial listing).
+              if cmd[0] == "7z":
+                  return max(0, stdout.count("\nPath = ") - 1)
+              return sum(1 for ln in stdout.splitlines()
+                         if ln.strip() and "/" in ln
+                         and not ln.startswith(("$", "bsdtar:", "unrar", "RAR")))
+
+          def diagnose_zero_runs(archive, diag_path):
+              # Long zero-filled runs at MiB boundaries = missing data
+              # blocks (incomplete download stored as-is), not a tool
+              # or flag problem. Report offsets so the damage is proven,
+              # not guessed. 2026-12-14 HFF: corrupt header after 500
+              # entries, Physical Size 25238921, zero runs from 24 MiB.
+              runs, total, pos = [], 0, 0
+              run_start = None
+              with open(archive, "rb") as fh:
+                  while True:
+                      chunk = fh.read(1 << 20)
+                      if not chunk:
+                          break
+                      if chunk.strip(b"\x00") == b"":
+                          if run_start is None:
+                              run_start = pos
+                      else:
+                          if run_start is not None and pos - run_start >= (1 << 20):
+                              runs.append((run_start, pos))
+                              total += pos - run_start
+                          run_start = None
+                      pos += len(chunk)
+              if run_start is not None and pos - run_start >= (1 << 20):
+                  runs.append((run_start, pos))
+                  total += pos - run_start
+              with open(diag_path, "w") as fh:
+                  fh.write(f"archive={archive} bytes={pos}\n")
+                  fh.write(f"zero_runs_ge_1MiB={len(runs)} "
+                           f"zero_bytes_in_runs={total}\n")
+                  for s, e in runs:
+                      fh.write(f"zero_run start={s} end={e} len={e-s}\n")
+              print(f"diagnosis {archive}: {len(runs)} zero runs >=1MiB, "
+                    f"{total} zero bytes (see {diag_path})")
+              return runs, total
+
+          def try_rar_repair(archive):
+              # unrar r: uses the recovery record if one exists (writes
+              # fixed.<name>), else rebuilds structure (rebuilt.<name>).
+              # Neither can invent missing packed data; the log proves
+              # whether a recovery record was present at all.
+              name = os.path.basename(archive)
+              log_path = f"out/{name}.repair.txt"
+              try:
+                  r = run(["unrar", "r", "-y", name], cwd="work",
+                          capture_output=True, text=True, timeout=900)
+                  log = f"$ unrar r -y {name} rc={r.returncode}\n{r.stdout}{r.stderr}\n"
+              except Exception as exc:  # timeout etc: record, never hide
+                  log = f"$ unrar r -y {name} FAILED {exc!r}\n"
+              open(log_path, "w").write(log)
+              print(log[-2000:])
+              for prefix in ("fixed.", "rebuilt."):
+                  cand = os.path.join("work", prefix + name)
+                  if os.path.exists(cand):
+                      status = list_archive(
+                          cand, f"out/{name}.repaired.listing.txt")
+                      print(f"repair candidate {cand}: listing {status}")
+                      os.remove(cand)
+                      return status
+              return "no-repair-output"
+
           def list_archive(archive, listing_path):
               # unrar first for .rar (RAR5/multi-volume), then 7z/bsdtar.
+              # Returns "ok" | "partial" | "failed". A tool that shows
+              # entries then hits damage is PARTIAL, labelled partial —
+              # never reported as cannot-list (contents WERE shown) and
+              # never as ok.
               cmds = ([["unrar", "lb", archive], ["7z", "l", "-slt", archive],
                        ["bsdtar", "-tf", archive]]
                       if archive.lower().endswith(".rar") else
                       [["7z", "l", "-slt", archive], ["bsdtar", "-tf", archive],
                        ["unzip", "-l", archive], ["unrar", "lb", archive],
                        ["tar", "-tzf", archive]])
-              log = ""
+              log, best = "", 0
               for cmd in cmds:
                   r = run(cmd, capture_output=True, text=True)
                   log += f"$ {' '.join(cmd)} rc={r.returncode}\n{r.stdout}{r.stderr}\n"
+                  best = max(best, count_entries(cmd, r.stdout))
                   if r.returncode == 0 and r.stdout.strip():
                       open(listing_path, "w").write(log)
-                      return True
+                      return "ok"
               open(listing_path, "w").write(log)
+              if best > 0:
+                  print(f"::warning::PARTIAL listing {archive}: {best} "
+                        f"entries shown, then damage (see listing log)")
+                  return "partial"
               print(f"::error::Cannot list {archive} (see listing log)")
-              return False
+              return "failed"
 
           def extract_archive(archive, dest):
               os.makedirs(dest, exist_ok=True)
@@ -781,10 +859,17 @@ jobs:
                       shutil.copy2(arc, os.path.join("work/extracted", name))
               else:
                   listing = f"out/{name}.listing.txt"
-                  ok = list_archive(arc, listing)
+                  status = list_archive(arc, listing)
+                  role = {"ok": "list-ok", "partial": "LIST-PARTIAL",
+                          "failed": "LIST-FAILED"}[status]
                   manifest.append((sha256(arc), os.path.getsize(arc),
-                                   "list-ok" if ok else "LIST-FAILED", arc))
-                  if MODE == "extract" and ok:
+                                   role, arc))
+                  if status != "ok":
+                      diagnose_zero_runs(arc, f"out/{name}.diagnosis.txt")
+                      if arc.lower().endswith(".rar"):
+                          rep = try_rar_repair(arc)
+                          manifest.append(("-", 0, f"REPAIR-{rep}", arc))
+                  if MODE == "extract" and status == "ok":
                       if not extract_archive(arc, "work/extracted"):
                           manifest.append(("-", 0, "EXTRACT-FAILED", arc))
               # Free the reassembled archive before the next one (disk!).
