@@ -611,7 +611,10 @@ jobs:
             --out decoded-sample \
             --summary-json out/sample-summary.json
           echo "--- sample leaves ---"
-          find decoded-sample -type f | head -30
+          # || true: head closes the pipe, find dies with broken pipe
+          # under pipefail and kills the leg AFTER a clean decode
+          # (pac #7 entrance-0/entrance-full-0, 3046/3046 leaves ok).
+          find decoded-sample -type f | head -30 || true
           du -sh decoded-sample
           python - <<'PY'
           import json
