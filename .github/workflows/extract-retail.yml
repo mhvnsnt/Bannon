@@ -615,9 +615,13 @@ jobs:
       - name: Install unpackers (7z covers zip/rar/tar.gz; unrar as fallback)
         run: |
           set -euo pipefail
+          # RAR5: unrar-free (<=RAR3) + old p7zip cannot list HFF rar.
+          # RARLAB unrar is in multiverse; 7zip is maintained 7-Zip.
+          sudo add-apt-repository -y multiverse || true
           sudo apt-get update -qq
-          sudo apt-get install -y -qq p7zip-full unzip unrar-free file jq
-          7z | head -2; unzip -v | head -1
+          sudo apt-get install -y -qq 7zip unzip unrar libarchive-tools file jq
+          7z | head -2; unrar | head -2; bsdtar --version
+          if unrar | grep -qi 'unrar-free'; then echo '::error::got unrar-free, RAR5 will fail'; exit 1; fi
 
       - name: Sparse partial clone — only this set's path, nothing else
         run: |
@@ -679,26 +683,38 @@ jobs:
               return os.path.getsize(dest)
 
           def list_archive(archive, listing_path):
-              r = run(["7z", "l", "-slt", archive],
-                      capture_output=True, text=True)
-              open(listing_path, "w").write(r.stdout + r.stderr)
-              if r.returncode != 0:
-                  # Fall back per-format before giving up.
-                  for cmd in (["unzip", "-l", archive], ["unrar", "l", archive],
-                              ["tar", "-tzf", archive]):
-                      r = run(cmd, capture_output=True, text=True)
-                      if r.returncode == 0:
-                          open(listing_path, "w").write(r.stdout)
-                          return True
-                  print(f"::error::Cannot list {archive} with 7z/unzip/unrar/tar")
-                  return False
-              return True
+              # unrar first for .rar (RAR5/multi-volume), then 7z/bsdtar.
+              cmds = ([["unrar", "lb", archive], ["7z", "l", "-slt", archive],
+                       ["bsdtar", "-tf", archive]]
+                      if archive.lower().endswith(".rar") else
+                      [["7z", "l", "-slt", archive], ["bsdtar", "-tf", archive],
+                       ["unzip", "-l", archive], ["unrar", "lb", archive],
+                       ["tar", "-tzf", archive]])
+              log = ""
+              for cmd in cmds:
+                  r = run(cmd, capture_output=True, text=True)
+                  log += f"$ {' '.join(cmd)} rc={r.returncode}\n{r.stdout}{r.stderr}\n"
+                  if r.returncode == 0 and r.stdout.strip():
+                      open(listing_path, "w").write(log)
+                      return True
+              open(listing_path, "w").write(log)
+              print(f"::error::Cannot list {archive} (see listing log)")
+              return False
 
           def extract_archive(archive, dest):
               os.makedirs(dest, exist_ok=True)
-              r = run(["7z", "x", "-y", f"-o{dest}", archive])
-              if r.returncode != 0:
-                  sys.exit(f"FATAL: 7z extract failed for {archive} rc={r.returncode}")
+              cmds = ([["unrar", "x", "-o+", "-y", archive, dest + "/"],
+                       ["7z", "x", "-y", f"-o{dest}", archive],
+                       ["bsdtar", "-xf", archive, "-C", dest]]
+                      if archive.lower().endswith(".rar") else
+                      [["7z", "x", "-y", f"-o{dest}", archive],
+                       ["bsdtar", "-xf", archive, "-C", dest],
+                       ["unrar", "x", "-o+", "-y", archive, dest + "/"]])
+              for cmd in cmds:
+                  if run(cmd).returncode == 0:
+                      return True
+              print(f"::error::extract failed all tools: {archive}")
+              return False
 
           parts = sorted(glob.glob("repo/" + PART_GLOB, recursive=True))
           standalone_rars = []
@@ -765,13 +781,15 @@ jobs:
                       shutil.copy2(arc, os.path.join("work/extracted", name))
               else:
                   listing = f"out/{name}.listing.txt"
-                  if not list_archive(arc, listing):
-                      sys.exit(f"FATAL: listing failed for {name}")
-                  if MODE == "extract":
-                      extract_archive(arc, "work/extracted")
+                  ok = list_archive(arc, listing)
+                  manifest.append((sha256(arc), os.path.getsize(arc),
+                                   "list-ok" if ok else "LIST-FAILED", arc))
+                  if MODE == "extract" and ok:
+                      if not extract_archive(arc, "work/extracted"):
+                          manifest.append(("-", 0, "EXTRACT-FAILED", arc))
               # Free the reassembled archive before the next one (disk!).
-              if MODE == "list" and KIND != "single-zip":
-                  os.remove(arc)
+              if KIND != "single-zip" and os.path.exists(arc):
+                  os.remove(arc)  # free reassembled archive (disk)
 
           if MODE == "extract":
               for root, _dirs, files in os.walk("work/extracted"):
@@ -798,6 +816,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           head -50 out/MANIFEST.tsv
         id: process
+        continue-on-error: true
 
       - name: Upload manifest + listings artifact (always)
         if: always()
@@ -805,7 +824,7 @@ jobs:
         with:
           name: extract-${{ matrix.id }}-manifest
           path: out/
-          retention-days: 90
+          retention-days: 30
           if-no-files-found: warn
 
       - name: Upload extracted files as artifact (extract mode, size-capped)

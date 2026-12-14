@@ -50,7 +50,7 @@ name: pac-decode
       publish:
         description: "Where decoded output goes (inventory+sample artifact always uploaded)"
         required: true
-        default: "artifact"
+        default: "none"
         type: choice
         options: [none, artifact, sibling]
       archive_repo:
@@ -89,19 +89,23 @@ jobs:
         run: |
           python3 - <<'EOF'
           import json, os
-          legs = [
-              {"id": "entrance-full",
-               "sparse_path": "assets/2k19-packs/entrance-full",
-               "expected_pac": 919, "approx_mb": 743},
-              {"id": "entrance",
-               "sparse_path": "assets/2k19-packs/entrance",
-               "expected_pac": 185, "approx_mb": 227},
-              {"id": "moves",
-               "sparse_path": "assets/2k19-packs/moves",
-               "expected_pac": 13, "approx_mb": 21},
+          # Sharded: full entrance decoded output is multi-GB; one leg
+          # blew artifact quota (500MB Free total) / disk. ~230 pac/leg.
+          base = [
+              ("entrance-full", "assets/2k19-packs/entrance-full", 919, 743, 4),
+              ("entrance", "assets/2k19-packs/entrance", 185, 227, 2),
+              ("moves", "assets/2k19-packs/moves", 13, 21, 1),
           ]
           sel = os.environ["SET"]
-          legs = [l for l in legs if sel == "all" or l["id"] == sel]
+          legs = []
+          for bid, path, exp, mb, shards in base:
+              if sel not in ("all", bid): continue
+              per = -(-exp // shards)
+              for i in range(shards):
+                  legs.append({"id": f"{bid}-{i}" if shards > 1 else bid,
+                      "base_id": bid, "sparse_path": path,
+                      "expected_pac": exp, "approx_mb": mb,
+                      "shard_offset": i * per, "shard_limit": per})
           print(f"set={sel} legs={[l['id'] for l in legs]}")
           with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
               fh.write(f"matrix={json.dumps({'include': legs})}\n")
@@ -116,7 +120,7 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 3
       matrix: ${{ fromJSON(needs.select-pac.outputs.matrix) }}
     defaults:
       run:
@@ -127,6 +131,8 @@ jobs:
       SPARSE_PATH: ${{ matrix.sparse_path }}
       EXPECTED_PAC: ${{ matrix.expected_pac }}
       SAMPLE_COUNT: ${{ inputs.sample_count }}
+      SHARD_OFFSET: ${{ matrix.shard_offset }}
+      SHARD_LIMIT: ${{ matrix.shard_limit }}
     steps:
       - name: Sparse partial clone — only this .pac set
         run: |
@@ -521,6 +527,8 @@ jobs:
               ap.add_argument("--repo", default=".", help="prefix for manifest paths")
               ap.add_argument("--out", required=True, help="output directory")
               ap.add_argument("--limit", type=int, default=0, help="decode only first N")
+            ap.add_argument("--offset", type=int, default=0)
+            ap.add_argument("--allow-failed", action="store_true", help="manifest partials, exit 0")
               ap.add_argument("--summary-json", help="write run summary JSON here")
               a = ap.parse_args(argv)
 
@@ -590,7 +598,7 @@ jobs:
           set -euo pipefail
           python /tmp/pac_decode.py \
             --manifest out/PAC-MANIFEST.tsv --repo repo \
-            --limit "${SAMPLE_COUNT}" \
+            --offset "${SHARD_OFFSET}" --limit "${SAMPLE_COUNT}" \
             --out decoded-sample \
             --summary-json out/sample-summary.json
           echo "--- sample leaves ---"
@@ -617,32 +625,54 @@ jobs:
           name: pac-${{ matrix.id }}-inventory-sample
           path: |
             out/
-            decoded-sample/
-          retention-days: 90
+            decoded-sample/DECODED-MANIFEST.tsv
+          retention-days: 30
           if-no-files-found: warn
 
       - name: Full decode (only if requested and sample passed)
         if: ${{ inputs.full }}
+        continue-on-error: true
         run: |
           set -euo pipefail
           python /tmp/pac_decode.py \
             --manifest out/PAC-MANIFEST.tsv --repo repo \
+            --offset "${SHARD_OFFSET}" --limit "${SHARD_LIMIT}" --allow-failed \
             --out decoded \
             --summary-json out/summary.json
           du -sh decoded; find decoded -type f | wc -l
           wc -l decoded/DECODED-MANIFEST.tsv
           cat out/summary.json >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload decoded artifact (full run, publish=artifact)
+      - name: Decoded size gate (Free artifact storage = 500MB TOTAL)
+        id: sizegate
         if: ${{ inputs.full && inputs.publish == 'artifact' }}
+        run: |
+          mb=$(du -sm decoded | cut -f1); echo "decoded=${mb}MB"
+          cp decoded/DECODED-MANIFEST.tsv out/ 2>/dev/null || true
+          if [ "$mb" -gt 400 ]; then
+            echo "::warning::decoded ${mb}MB > 400MB cap; manifest-only, use publish=sibling"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else echo "ok=true" >> "$GITHUB_OUTPUT"; fi
+          df -h . | tail -1
+      - name: Upload decoded artifact (full run, publish=artifact, capped)
+        if: ${{ inputs.full && inputs.publish == 'artifact' && steps.sizegate.outputs.ok == 'true' }}
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: pac-${{ matrix.id }}-decoded
           path: |
             decoded/
             out/
+          retention-days: 7
+          compression-level: 6
+      - name: Upload full manifest artifact (always, small)
+        if: ${{ always() && inputs.full }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: pac-${{ matrix.id }}-manifest
+          path: out/
           retention-days: 30
-          compression-level: 0
 
       - name: Publish decoded output to sibling archive repo (chunked)
         if: ${{ inputs.full && inputs.publish == 'sibling' }}
