@@ -321,6 +321,8 @@ def main(argv=None):
     ap.add_argument("--repo", default=".", help="prefix for manifest paths")
     ap.add_argument("--out", required=True, help="output directory")
     ap.add_argument("--limit", type=int, default=0, help="decode only first N")
+    ap.add_argument("--offset", type=int, default=0)
+    ap.add_argument("--allow-failed", action="store_true")
     ap.add_argument("--summary-json", help="write run summary JSON here")
     a = ap.parse_args(argv)
 
@@ -330,8 +332,7 @@ def main(argv=None):
             lines = [l.rstrip("\n") for l in fh if l.strip()]
         for line in lines[1:]:                    # skip header
             inputs.append(os.path.join(a.repo, line.split("\t")[0]))
-    if a.limit:
-        inputs = inputs[:a.limit]
+    inputs = inputs[a.offset:a.offset + a.limit] if a.limit else inputs[a.offset:]
     if not inputs:
         print("FATAL: no input .pac files", file=sys.stderr)
         return 1
@@ -371,7 +372,7 @@ def main(argv=None):
         os.makedirs(os.path.dirname(a.summary_json) or ".", exist_ok=True)
         with open(a.summary_json, "w") as fh:
             json.dump(summary, fh, indent=2)
-    if failed_inputs:
+    if failed_inputs and not a.allow_failed:
         print(f"FATAL: {len(failed_inputs)} input(s) produced no decoded "
               f"container content (unknown magic or empty): "
               f"{failed_inputs[:5]}", file=sys.stderr)
